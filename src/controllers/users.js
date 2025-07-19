@@ -8,7 +8,7 @@ const create = async (req,res) => {
     if(password !== passwordConfirmation){
         return res.status(400).json({ status:400, message: "Passwords do not match"})
     }
-    if(!plate || !name || !email || !password || !lastName || !role){
+    if(!plate || !name || !email || !password || !lastName){
         return res.status(400).json({ status:400, message: "All fields are required"})
     }
     

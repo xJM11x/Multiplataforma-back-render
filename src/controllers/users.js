@@ -1,4 +1,4 @@
-import { usersService } from "../services/index.js"
+const { usersService } = require('../services')
 
 
 const create = async (req,res) => {
@@ -99,7 +99,7 @@ const updateUser = async (req, res) => {
     }
 }
 
-export default {
+module.exports = {
     create,
     getAllStudents,
     getAllTeachers,

@@ -1,1 +1,5 @@
-export { default as usersService } from './users.js';
+const usersService = require('./users');
+
+module.exports = {
+    usersService    
+};

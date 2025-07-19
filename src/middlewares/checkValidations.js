@@ -1,4 +1,4 @@
-import { validationResult } from 'express-validator';
+const { validationResult } = require('express-validator')
 
 const checkValidations = (req, res, next) => {
     const errors = validationResult(req);
@@ -10,4 +10,4 @@ const checkValidations = (req, res, next) => {
     next();
 }
 
-export default checkValidations;
+module.exports = checkValidations; 

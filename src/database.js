@@ -1,9 +1,10 @@
-import { connect } from 'mongoose';
-import config from './config/index.js'; 
+const mongoose = require('mongoose');
+const { DB_URI } = require('./config'); 
+
 
 const connectDb = async () => {
     try {
-        await connect(config.DB_URI);
+        await mongoose.connect(DB_URI);
         console.log("Connected to MongoDB successfully");
     }
     catch (error) {
@@ -11,4 +12,4 @@ const connectDb = async () => {
     }
 }
 
-export default connectDb;
+module.exports = connectDb;

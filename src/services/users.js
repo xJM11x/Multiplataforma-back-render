@@ -1,6 +1,6 @@
-import bcrypt from 'bcrypt'
+const bcrypt = require('bcrypt')
 
-import { User } from '../models/index.js'
+const { User } = require('../models')
 
 //CRUD user petitions to save in the database
 
@@ -21,10 +21,16 @@ const getById = async id => {
 }
 
 const update = async (id, userData) => {
+  let newUserData
+  if (userData.password) {
+    const hashedPassword = await bcrypt.hash(userData.password, 10)
+    newUserData = new User({ ...userData, password: hashedPassword })
+  }
+  newUserData = { ...userData }
 
   return await User.findOneAndUpdate(
     { plate: id, isActive: true },
-    userData,
+    newUserData,
     { new: true } // Return the updated document
   )
 }
@@ -36,4 +42,10 @@ const disableUser = async id => {
   )
 }
 
-export default { create, getAllWithRole, getById, update , disableUser};
+module.exports = {
+  create,
+  getAllWithRole,
+  getById,
+  update,
+  disableUser
+}

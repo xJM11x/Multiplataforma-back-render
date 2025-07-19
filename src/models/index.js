@@ -1,1 +1,5 @@
-export { default as User } from './users.js';
+const User = require('./users')
+
+module.exports = {
+    User
+}

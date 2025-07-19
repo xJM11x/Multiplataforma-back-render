@@ -1,1 +1,5 @@
-export { default as checkValidations } from './checkValidations.js'
+const checkValidations = require('./checkValidations')
+
+module.exports = {
+    checkValidations
+}

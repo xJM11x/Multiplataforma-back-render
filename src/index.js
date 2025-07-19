@@ -1,12 +1,12 @@
-import app from './app.js';
-import config from './config/index.js'; // Import the PORT from config.js
-import connectDb from './database.js'; // Import the database connection function
+const app = require('./app');
+const { PORT } = require('./config');
+const connectDb = require('./database');
 
 const startServer = async () => {
     try {
         await connectDb();
-        app.listen(config.PORT, () => {
-            console.log("Server is running on port", config.PORT)
+        app.listen(PORT, () => {
+            console.log("Server is running on port", PORT)
         });
     }
     catch (error) {

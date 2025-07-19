@@ -1,8 +1,9 @@
-import { Router } from 'express';
-import users from './users.js';
+const { Router } = require('express')
+
+const users = require('./users')
 
 const router = Router();
 
 router.use("/users", users);
 
-export default router
+module.exports = router; 

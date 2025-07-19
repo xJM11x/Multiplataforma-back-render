@@ -1,4 +1,4 @@
-import 'dotenv/config';
+require('dotenv').config()
 
 const { DB_URI, PORT } = process.env;
 
@@ -9,7 +9,7 @@ if (!PORT) {
     throw new Error('PORT is not defined in the environment variables');
 }
 
-export default {
-    PORT,
-    DB_URI
-};
+module.exports = {
+    DB_URI,
+    PORT
+}

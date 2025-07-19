@@ -1,1 +1,5 @@
-export { default as usersController} from './users.js';
+const usersController = require('./users')
+
+module.exports = {
+    usersController
+}

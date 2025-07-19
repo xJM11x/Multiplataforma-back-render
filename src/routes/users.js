@@ -1,7 +1,7 @@
-import { Router } from "express";
-import { usersController } from "../controllers/index.js";
-import { body } from "express-validator";
-import checkValidations from "../middlewares/checkValidations.js";
+const { Router } = require('express')
+const { body } = require('express-validator')
+const { usersController } = require('../controllers')
+const { checkValidations } = require('../middlewares')
 
 const router = Router()
 
@@ -46,4 +46,4 @@ router.put('/:id',
     usersController.updateUser
 )
 
-export default router;
+module.exports = router;

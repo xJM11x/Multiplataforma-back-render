@@ -1,4 +1,4 @@
-import { Schema, model } from 'mongoose';
+const { Schema, model } = require('mongoose')
 
 const requiredMsg = '{PATH} is required!'
 
@@ -63,4 +63,4 @@ userSchema.set('toJSON', {
   }
 })
 
-export default model('User', userSchema)
+module.exports = model('User', userSchema);

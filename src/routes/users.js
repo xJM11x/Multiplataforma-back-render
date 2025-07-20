@@ -6,8 +6,8 @@ const { checkValidations } = require('../middlewares')
 const router = Router()
 
 router.post('/create',
-    body('name').trim().isLength({ min: 3 }).withMessage('Name must be at least 3 characters long'),
-    body('lastName').trim().isLength({ min: 3 }).withMessage('Last name must be at least 3 characters long'),
+    body('name').trim().isLength({ min: 2 }).withMessage('Name must be at least 3 characters long'),
+    body('lastName').trim().isLength({ min: 2 }).withMessage('Last name must be at least 3 characters long'),
     body('email').trim().isEmail().withMessage('Email is not a valid email'),
     body('password').trim().isLength({ min: 6 }).withMessage('Password must be at least 6 characters long'),
     checkValidations,
@@ -35,8 +35,8 @@ router.delete('/:id',
 )
 
 router.put('/:id',
-    body('name').optional().trim().notEmpty().isLength({ min: 3 }).withMessage('Name must be at least 3 characters long'),
-    body('lastName').optional().trim().notEmpty().isLength({ min: 3 }).withMessage('Last name must be at least 3 characters long'),
+    body('name').optional().trim().notEmpty().isLength({ min: 2 }).withMessage('Name must be at least 3 characters long'),
+    body('lastName').optional().trim().notEmpty().isLength({ min: 2 }).withMessage('Last name must be at least 3 characters long'),
     body('email').optional().trim().notEmpty().isEmail().withMessage('Email is not a valid email'),
     body('password').optional().trim().notEmpty().isLength({ min: 6 }).withMessage('Password must be at least 6 characters long'),
     body('role').optional().trim().notEmpty().isIn(['admin', 'student', 'teacher']).withMessage('Role must be one of the following: admin, student, teacher'),

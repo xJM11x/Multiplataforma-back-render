@@ -1,15 +1,24 @@
 const bcrypt = require('bcrypt')
 
 const { User } = require('../models')
+const jwt = require('jsonwebtoken')
+const { JWT_SECRET } = require('../config')
 
 //CRUD user petitions to save in the database
 
 const create = async user => {
   const hashedPassword = await bcrypt.hash(user.password, 10)
   const newUser = new User({ ...user, password: hashedPassword })
-
+  const payload = {sub: newUser._id, newUser}
   console.log(newUser)
-  return await newUser.save()
+  await newUser.save()
+  
+  const accessToken = jwt.sign(payload, JWT_SECRET, {expiresIn: "1d"})
+  const credentials = {
+    user: newUser,
+    accessToken
+  }
+  return credentials;
 }
 
 const getAllWithRole = async role => {

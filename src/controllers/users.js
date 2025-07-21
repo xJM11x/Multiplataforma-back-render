@@ -13,9 +13,12 @@ const create = async (req,res) => {
     }
     
     try{    
-        const user = await usersService.create({ plate, name, email, password, lastName, role })
-        
-        return res.status(201).json(user)
+        const credentials = await usersService.create({ plate, name, email, password, lastName, role })
+
+        return res.cookie('accessToken',credentials.accessToken, {
+            httpOnly: true, //The cookie can only be accesed in the server
+            // sameSite: 'strict' //Only can access in the domain
+        }).status(201).json(credentials.user);
     }
     catch(error){
         return res.status(400).json({ status: 400, message: error.message })

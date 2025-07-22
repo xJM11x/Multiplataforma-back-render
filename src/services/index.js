@@ -1,5 +1,5 @@
 const usersService = require('./users');
-const authService = require('./login')
+const authService = require('./auth')
 
 module.exports = {
     usersService,    

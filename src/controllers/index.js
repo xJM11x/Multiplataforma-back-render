@@ -1,7 +1,7 @@
 const usersController = require('./users')
-const loginController = require('./login')
+const authController = require('./auth')
 
 module.exports = {
     usersController,
-    loginController
+    authController
 }

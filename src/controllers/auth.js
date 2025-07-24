@@ -1,4 +1,3 @@
-const { usersController } = require(".");
 const { authService } = require("../services")
 
 const login = async (req, res, next) => {
@@ -24,14 +23,14 @@ const logout = (req,res) => {
 
 const verifyToken = (req,res) => {
     const { user } = req
-    console.log("ashdashdiasaishdioas")
     if(user){
         return res.json({
-            plate: user.plate,
             name: user.name,
             lastName: user.lastName,
             email: user.email,
-            role: user.role
+            role: user.role,
+            enLevel: user.enLevel,
+            frLevel: user.frLevel
         })
     }
     else{

@@ -12,14 +12,14 @@ const checkUserToken = async (req, res, next) => {
 
     try {
         const decodedToken = jwt.verify(accessToken, JWT_SECRET);
-        console.log(decodedToken);
 
         const user = await User.findById(decodedToken.sub);
 
-        req.user = user
         if(!user){
             next(new UnauthorizedError('Invalid token'));
         }
+        
+        req.user = user
 
         next();
     }catch(error){

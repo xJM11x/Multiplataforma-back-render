@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const { User } = require('../models');
 const bcrypt = require('bcrypt');
 const { BadRequestError } = require('../utils/errors');
-const { JWT_SECRET } = require('../config');
+const { JWT_SECRET, JWT_REFRESH_SECRET } = require('../config');
 
 const login = async (email,password) => {
     const user = await User.findOne({ email })
@@ -17,11 +17,11 @@ const login = async (email,password) => {
     }
     const payload = { sub: user._id, ...user } //Subject of the payload and the data
     const accessToken = jwt.sign(payload, JWT_SECRET, { expiresIn: "1d" })
-//    const refreshToken = jwt.sign(payload, JSON )
+    const refreshToken = jwt.sign(payload, JWT_REFRESH_SECRET, { expiresIn: "7d" } )
 
       const credentials = {
         accessToken,
-        //refreshToken,
+        refreshToken,
         _id: user._id,
         plate: user.plate,
         name: user.name,

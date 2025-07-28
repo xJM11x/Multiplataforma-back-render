@@ -5,14 +5,14 @@ const create = async (req,res) => {
     
     const { plate, name, email, password, passwordConfirmation, lastName, role } = req.body
 
-    if(password !== passwordConfirmation){
+    if (password !== passwordConfirmation){
         return res.status(400).json({ status:400, message: "Passwords do not match"})
     }
-    if(!plate || !name || !email || !password || !lastName){
+    if (!plate || !name || !email || !password || !lastName){
         return res.status(400).json({ status:400, message: "All fields are required"})
     }
     
-    try{    
+    try {    
         const credentials = await usersService.create({ plate, name, email, password, lastName, role })
 
         return res.cookie('accessToken',credentials.accessToken, {
@@ -20,17 +20,17 @@ const create = async (req,res) => {
             // sameSite: 'strict' //Only can access in the domain
         }).status(201).json(credentials.user);
     }
-    catch(error){
+    catch (error){
         return res.status(400).json({ status: 400, message: error.message })
     }
 }
 
 const getAllStudents = async (req, res) => {
-    try{
+    try {
         const students = await usersService.getAllWithRole('student')
         res.json(students)
     }
-    catch(error) {
+    catch (error) {
         return res.status(400).json({ status: 400, message: error.message })
     }
 

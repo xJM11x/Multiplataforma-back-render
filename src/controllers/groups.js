@@ -1,0 +1,111 @@
+const { groupsService } = require("../services")
+
+
+const create = async (req, res, next) => {
+    const { name, career, teacher} = req.body;
+    try {
+        const createdGroup = groupsService(name, career, teacher);  
+        res.status(201).json(createdGroup);
+    }
+    catch (error) {
+        next(error);
+    }    
+}
+
+const getAll = async (req, res) => {
+    try {
+        const groups = await groupsService.getAll();
+        res.json(groups)
+    }
+    catch(error) {
+        return res.status(400).json({ status: 400, message: error.message })
+    }
+}
+
+const getById = async (req, res) => {
+    const { id } = req.params;
+
+    try {
+        const group = await groupsService.getById(id);
+        res.json(group);
+    }
+    catch(error) {
+        return res.status(400).json({ status: 400, message: error.message })
+    }
+}
+
+const getForTeacher = async (req, res) => {
+    const { teacherId } = req.params;
+
+    try {
+        const group = await groupsService.getForTeacher(teacherId);
+
+        res.json(group);
+    }
+    catch(error){
+        return res.status(400).json({ status: 400, message: error.message })
+    }
+    
+}
+
+const addStudent = async (req, res) => {
+    const { groupId, studentId } = req.params;
+
+    try {
+        const group = await groupsService.addStudent(groupId, studentId);
+        
+        res.json(group);        
+    }
+    catch (error) {
+        next(error);
+    }
+}
+
+const removeStudent = async (req, res, next) => {
+    const { groupId, studentId } = req.params;
+
+    try{
+        const group = await groupsService.removeStudent(groupId, studentId);
+
+        res.json(group);
+    }
+    catch (error) {
+        next (error);
+    }
+}
+
+const changeTeacher = async (req, res, next) => {
+    const { groupId, studentId } = req.params
+
+    try{
+        const group = await groupsService.removeStudent(groupId, studentId);
+
+        res.json(group);
+    }
+    catch (error){
+        next(error);
+    }
+}
+
+const remove = async (req, res, next) => {
+    const {groupId, teacherId} = req.params
+
+    try{
+        const group = await groupsService.changeTeacher(groupId, teacherId);
+        res.json(group);        
+    }
+    catch (error){
+        next(error);
+    }
+}
+
+module.exports = {
+  create,
+  getAll,
+  getById,
+  getForTeacher,
+  addStudent,
+  removeStudent,
+  changeTeacher,
+  remove
+}

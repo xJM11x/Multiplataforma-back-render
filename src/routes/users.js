@@ -5,12 +5,6 @@ const { checkValidations } = require('../middlewares')
 
 const router = Router()
 
-// Request structure:
-// Route -> maps endpoint and method ->
-// Controller -> handles HTTP request/response
-// Service → contains the logic of the petition, calls Models
-// Model → interacts with the database
-
 router.post('/create',
     body('name').trim().isLength({ min: 2 }).withMessage('Name must be at least 3 characters long'),
     body('lastName').trim().isLength({ min: 2 }).withMessage('Last name must be at least 3 characters long'),

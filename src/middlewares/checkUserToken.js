@@ -22,7 +22,8 @@ const checkUserToken = async (req, res, next) => {
         req.user = user
 
         next();
-    }catch(error){
+    }
+    catch(error){
         next(new UnauthorizedError('Not authorized'));
     }
 }

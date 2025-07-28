@@ -6,7 +6,7 @@ const { JWT_SECRET, JWT_REFRESH_SECRET } = require('../config');
 
 const login = async (email,password) => {
     const user = await User.findOne({ email })
-    if(!user){
+    if (!user){
         throw new BadRequestError("Invalid email or password")
     }
     

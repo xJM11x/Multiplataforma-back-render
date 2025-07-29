@@ -4,7 +4,7 @@ const { groupsService } = require("../services")
 const create = async (req, res, next) => {
     const { name, career, teacher} = req.body;
     try {
-        const createdGroup = groupsService(name, career, teacher);  
+        const createdGroup = groupsService.create({name, career, teacher});  
         res.status(201).json(createdGroup);
     }
     catch (error) {
@@ -61,6 +61,19 @@ const addStudent = async (req, res) => {
     }
 }
 
+const addStudentByPlate = async (req,res) => {
+    const { groupId, plate} = req.params;
+
+    try {
+        const group = await groupsService.addStudentByPlate(groupId, plate);
+        
+        res.json(group);
+    }
+    catch (error){
+        next(error);
+    }
+}
+
 const removeStudent = async (req, res, next) => {
     const { groupId, studentId } = req.params;
 
@@ -105,6 +118,7 @@ module.exports = {
   getById,
   getForTeacher,
   addStudent,
+  addStudentByPlate,
   removeStudent,
   changeTeacher,
   remove

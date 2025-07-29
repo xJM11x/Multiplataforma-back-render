@@ -1,5 +1,5 @@
 const { Router } = require("express");
-const { checkUserToken, checkHasAdminPrivileges, checkValidations } = require('../middlewares');
+const { checkUserToken, checkHasAdminPrivileges, checkValidations, checkHasTeacherPrivileges } = require('../middlewares');
 const { body } = require('express-validator');
 const { groupsController } = require("../controllers");
 
@@ -45,7 +45,13 @@ router.post('/:groupId/students/:studentId',
     groupsController.addStudent
 )
 
-router.patch('/:groupId/students/:studentId',
+router.post('/:groupId/studentPlate/:studentPlate',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    groupsController.addStudentByPlate
+)
+
+router.patch('/:groupId/teacher/:teacherId',
     checkUserToken,
     checkHasAdminPrivileges,
     groupsController.changeTeacher

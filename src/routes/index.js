@@ -22,6 +22,7 @@ Object.entries(routes).forEach(([path, handler]) => {
             console.log(`- ${method.toUpperCase()}   \t api${path}${route.path}`)
         })
     })
+    console.log("")
 });
 
 module.exports = router; 

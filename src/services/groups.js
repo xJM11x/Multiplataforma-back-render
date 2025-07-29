@@ -2,7 +2,8 @@ const { User, Group } = require("../models");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
 const create = async (group) => {
-    const teacher = await User.findById(groups.teacher);
+    console.log(group.teacher);
+    const teacher = await User.findById(group.teacher);
 
     if (!teacher){
         throw new NotFoundError('Teacher not found!');
@@ -29,6 +30,29 @@ const getForTeacher = async () => {
 
 const addStudent = async () => {
     const student = await User.findById(studentId);
+
+    if (!student){
+        throw new NotFoundError('Student not found!');
+    }
+
+    const group = await Group.findById(groupId).populate('teacher').populate('students');
+
+    if (!group){
+        throw new NotFoundError('Group not found!');
+    }
+
+    if (group.students.some(student => student._id.toString() === studentId)){
+        throw new BadRequestError('Student already in group');
+    }
+
+    group.students.push(student);
+
+    return await group.save();
+}
+
+const addStudentByPlate = async () => {
+    
+    const student = await User.findOne({ plate: id, isActive: true });
 
     if (!student){
         throw new NotFoundError('Student not found!');
@@ -113,6 +137,7 @@ module.exports= {
     getById,
     getForTeacher,
     addStudent,
+    addStudentByPlate,
     removeStudent,
     changeTeacher,
     remove

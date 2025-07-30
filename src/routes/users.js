@@ -32,6 +32,12 @@ router.get('/:id',
     usersController.getById
 )
 
+router.get('/plate/:plate',
+    checkUserToken,
+    checkHasAdminPrivileges,    
+    usersController.getByPlate
+)
+
 router.delete('/:id',
     usersController.disableUser
 )

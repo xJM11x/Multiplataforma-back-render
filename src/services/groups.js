@@ -20,15 +20,15 @@ const getAll = async () => {
     return await Group.find().populate('teacher');
 }
 
-const getById = async (teacherId) => {
-    return await Group.find({teacher: teacherId}).populate('students');
+const getById = async (id) => {
+    return await Group.findById(id).populate('teacher').populate('students')
 }
 
-const getForTeacher = async () => {
-    return await Group.find(id).populate('teacher').populate('students');
+const getForTeacher = async (teacherId) => {
+    return await Group.find({teacher: teacherId}).populate('students')
 }
 
-const addStudent = async () => {
+const addStudent = async (groupId,studentId) => {
     const student = await User.findById(studentId);
 
     if (!student){
@@ -50,9 +50,9 @@ const addStudent = async () => {
     return await group.save();
 }
 
-const addStudentByPlate = async () => {
+const addStudentByPlate = async (groupId,plate) => {
     
-    const student = await User.findOne({ plate: id, isActive: true });
+    const student = await User.findOne({ plate: plate, isActive: true });
 
     if (!student){
         throw new NotFoundError('Student not found!');

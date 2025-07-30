@@ -57,6 +57,21 @@ const getAllAdmins = async (req, res) => {
     }
 }
 
+const getByPlate = async (req,res) => {
+    const { plate } = req.params
+
+    try{
+        const user = await usersService.getByPlate(plate);
+        if(!user){
+            return res.status(404).json({status:404, message: "User not found"});
+        }
+        res.json(user);
+    }
+    catch(error){
+        return res.status(400).json({ status: 400, message: error.message })
+    }
+}
+
 const getById = async (req, res) => {
     const { id } = req.params
     try{
@@ -108,6 +123,7 @@ module.exports = {
     getAllTeachers,
     getAllAdmins,
     getById,
+    getByPlate,
     disableUser,
     updateUser
 }

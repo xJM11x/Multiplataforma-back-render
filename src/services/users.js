@@ -26,7 +26,11 @@ const getAllWithRole = async role => {
 }
 
 const getById = async id => {
-  return await User.findOne({ plate: id, isActive: true })
+  return await User.findOne({ _id: id, isActive: true })
+}
+
+const getByPlate = async (plate) => {
+  return await User.findOne({ plate: plate, isActive: true});  
 }
 
 const update = async (id, userData) => {
@@ -55,6 +59,7 @@ module.exports = {
   create,
   getAllWithRole,
   getById,
+  getByPlate,
   update,
   disableUser
 }

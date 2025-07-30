@@ -48,7 +48,7 @@ const getForTeacher = async (req, res) => {
     
 }
 
-const addStudent = async (req, res) => {
+const addStudent = async (req, res, next) => {
     const { groupId, studentId } = req.params;
 
     try {
@@ -61,7 +61,7 @@ const addStudent = async (req, res) => {
     }
 }
 
-const addStudentByPlate = async (req,res) => {
+const addStudentByPlate = async (req,res,next) => {
     const { groupId, plate} = req.params;
 
     try {

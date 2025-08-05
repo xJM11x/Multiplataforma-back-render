@@ -2,8 +2,8 @@ const { User, Group } = require("../models");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
 const create = async (group) => {
-    console.log(group.teacher);
     const teacher = await User.findById(group.teacher);
+    let groupCreated
 
     if (!teacher){
         throw new NotFoundError('Teacher not found!');
@@ -12,8 +12,16 @@ const create = async (group) => {
     if (teacher.role !== 'teacher' && teacher.role !== 'admin'){
         throw new BadRequestError('The user is not a teacher!')
     }
-
-    return await Group.create(group);
+    try{
+        groupCreated = await Group.create(group);
+    }
+    catch(error){
+        if(error.code === 11000){
+            throw new BadRequestError('The Group already exist');
+        }
+        throw new BadRequestError('Error');
+    }
+    return groupCreated;
 }
 
 const getAll = async () => {

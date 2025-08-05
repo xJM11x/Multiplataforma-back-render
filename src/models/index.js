@@ -1,7 +1,11 @@
 const User = require('./users')
 const Group = require('./groups')
+const Exam = require('./exam')
+const Question = require('./questions')
 
 module.exports = {
     User,
-    Group
+    Group,
+    Exam,
+    Question
 }

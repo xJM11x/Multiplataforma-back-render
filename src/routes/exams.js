@@ -1,0 +1,71 @@
+const { Router } = require("express")
+const { examsController } = require("../controllers")
+const { checkHasTeacherPrivileges, checkUserToken } = require("../middlewares")
+
+const router = Router()
+
+router.post('/',
+  checkUserToken,
+  checkHasTeacherPrivileges,
+  examsController.generateToStudent
+)
+
+router.post('/groups/:id',
+  checkUserToken,
+  checkHasTeacherPrivileges,
+  examsController.generateToGroup
+)
+
+router.post('/create',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    examsController.createExam
+)
+
+router.post('/assign/student',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    examsController.generateToStudent
+)
+
+router.post('/assign/group',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    examsController.generateToGroup
+)
+
+router.get('/exams/teacher',
+  checkUserToken,
+  checkHasTeacherPrivileges,
+  examsController.getAllForTeacher
+)
+
+
+router.get('/questions/:id',
+  checkUserToken,
+  examsController.getAllForStudent
+)
+
+router.get('/exam/:id',
+  checkUserToken,
+  examsController.getByIdForStudent
+)
+
+router.get('/',
+  checkUserToken,
+  checkHasTeacherPrivileges,
+  examsController.getAll
+)
+
+router.get('/:id',
+  checkUserToken,
+  checkHasTeacherPrivileges,
+  examsController.getById
+)
+
+router.put('/:id',
+  checkUserToken,
+  examsController.finish
+)
+
+module.exports = router

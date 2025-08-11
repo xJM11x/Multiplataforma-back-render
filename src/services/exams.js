@@ -79,9 +79,10 @@ const assignExamToStudent = async ({ examData, studentId }) => {
     const student = await User.findById(studentId);
     
     if(!student) throw new NotFoundError('Student not found');
+    const { _id, title, ...newExam } = examData
 
     const exam = await Exam.create({
-        ...examData,
+        ...newExam,
         student: studentId
     }); 
 

@@ -25,13 +25,13 @@ router.post('/create',
 router.post('/assign/student',
     checkUserToken,
     checkHasTeacherPrivileges,
-    examsController.generateToStudent
+    examsController.assignExamToStudent
 )
 
 router.post('/assign/group',
     checkUserToken,
     checkHasTeacherPrivileges,
-    examsController.generateToGroup
+    examsController.assignExamToGroup
 )
 
 router.get('/exams/teacher',
@@ -40,8 +40,8 @@ router.get('/exams/teacher',
   examsController.getAllForTeacher
 )
 
-
-router.get('/questions/:id',
+//Get all the exams for the student.
+router.get('/questions/:id', 
   checkUserToken,
   examsController.getAllForStudent
 )

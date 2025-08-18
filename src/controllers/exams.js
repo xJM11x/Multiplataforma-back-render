@@ -105,9 +105,8 @@ const getAllForTeacher = async (req, res, next) => {
     }
 }
 
-const getAllForStudent = async (req, res, next) => {
-    const { id } = req.params;
-
+const getAllForStudent = async (req, res, next) => {    
+    const { _id: id } = req.user; 
     try {
         const exam = await examsService.getAllForStudent(id);
         return res.status(200).json(exam);

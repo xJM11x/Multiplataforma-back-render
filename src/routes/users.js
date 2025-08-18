@@ -1,7 +1,7 @@
 const { Router } = require('express')
 const { body } = require('express-validator')
 const { usersController } = require('../controllers')
-const { checkValidations, checkUserToken, checkHasAdminPrivileges } = require('../middlewares')
+const { checkValidations, checkUserToken, checkHasAdminPrivileges, checkHasTeacherPrivileges } = require('../middlewares')
 
 const router = Router()
 
@@ -34,7 +34,7 @@ router.get('/:id',
 
 router.get('/plate/:plate',
     checkUserToken,
-    checkHasAdminPrivileges,    
+    checkHasTeacherPrivileges,    
     usersController.getByPlate
 )
 

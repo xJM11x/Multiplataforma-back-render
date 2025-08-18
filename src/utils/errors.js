@@ -21,7 +21,7 @@ class UnauthorizedError extends Error{
 
 class ForbiddenError extends Error{
     constructor(message){
-        super(mesage)
+        super(message)
         this.statusCode = 403
     }
 }

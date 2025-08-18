@@ -3,7 +3,6 @@ const { Types, model, Schema } = require("mongoose");
 const examSchema = new Schema({
     title: {
         type:String,
-        unique:true
     },
     language: {
         type: String,
@@ -39,6 +38,11 @@ const examSchema = new Schema({
         default: false
     }
 })
+
+examSchema.index(
+  { student: 1 },
+  { unique: true, partialFilterExpression: { student: { $exists: true, $ne: null } } }
+);
 
 examSchema.set('toJSON', {
     transform: (doc, ret) => {

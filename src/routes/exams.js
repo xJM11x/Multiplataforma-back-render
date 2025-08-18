@@ -41,7 +41,7 @@ router.get('/exams/teacher',
 )
 
 //Get all the exams for the student.
-router.get('/questions/:id', 
+router.get('/exams/student', 
   checkUserToken,
   examsController.getAllForStudent
 )

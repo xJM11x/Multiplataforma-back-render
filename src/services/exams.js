@@ -46,9 +46,8 @@ const generateToGroup = async ({ language, teacherId, groupId }) => {
     return exams;
 }
 
-const createExam = async ({ examData, teacherId }) => { //Data: language, questions?,  name, teacher
+const createExam = async ({ examData, teacherId }) => { //Data: language, questions?,  title, teacher
     const { questions, ...examInfo } = examData;
-    console.log("ASHDASHDOHASIOHDASIO")
 
     questions.map((q)=> {
         console.log(q);
@@ -70,6 +69,7 @@ const createExam = async ({ examData, teacherId }) => { //Data: language, questi
         questions: createdQuestions,
         teacher: teacherId
     }); 
+    console.log(exam)
     return await Exam.populate(exam, [
         { path: 'questions', model: 'Question' },
     ]);

@@ -36,6 +36,7 @@ const createExam = async (req, res, next) => {
 
     try {
         const exam = await examsService.createExam({ examData, teacherId});
+        console.log(exam._id)
         return res.status(201).json(exam);
     }
     catch (error) {

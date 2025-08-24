@@ -27,9 +27,9 @@ router.get('/:id',
     groupsController.getById
 )
 
-router.get('/teacher/:teacherId',
+router.get('/teacher/group',
     checkUserToken,
-    checkHasAdminPrivileges,
+    checkHasTeacherPrivileges,
     groupsController.getForTeacher
 )
 

@@ -35,7 +35,7 @@ const getById = async (req, res) => {
 }
 
 const getForTeacher = async (req, res) => {
-    const { teacherId } = req.params;
+    const { id: teacherId } = req.user;
 
     try {
         const group = await groupsService.getForTeacher(teacherId);

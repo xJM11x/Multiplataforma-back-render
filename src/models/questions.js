@@ -14,7 +14,8 @@ const questionSchema = new Schema({
         required: true
     },
     answers: {
-        type: [Object],
+        type: Map,
+        of: String,
         required: true
     },
     correct_answer: {
@@ -23,11 +24,9 @@ const questionSchema = new Schema({
     },
     section: {
         type: String,
-        required: true
     },
     level: {
         type:String, 
-        required: true
     }
 })
 

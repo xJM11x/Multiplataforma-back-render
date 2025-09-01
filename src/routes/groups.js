@@ -23,7 +23,7 @@ router.get('/',
 
 router.get('/:id',
     checkUserToken,
-    checkHasAdminPrivileges,
+    checkHasTeacherPrivileges,
     groupsController.getById
 )
 

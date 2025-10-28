@@ -1,7 +1,7 @@
 const { Group, Question, Exam, User, ExamAnswers } = require("../models");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
-const generateToStudent = async ({ language, studentId, teacherId, examId }) => { //Random exam
+const generateToStudent = async ({ language, studentId, teacherId, title, numQuestions }) => { //Random exam
     let section = "1"; 
     /*
     if(language == "fr"){
@@ -10,18 +10,21 @@ const generateToStudent = async ({ language, studentId, teacherId, examId }) => 
     else{
         section = '2';
     }    */
+    const num = Number(numQuestions);
 
     const questions = await Question.aggregate([
         { $match: { language, section } },
-        { $sample: { size: 10 } },
+        { $sample: { size: num } },
         { $sort: { section: 1, level: 1 } },
     ]).exec()
 
     const questionIds = questions.map(q => q._id)
 
     const exam = await Exam.create({
+        title,
         language,
         teacher: teacherId,
+        type: "random"
     })
 
     const examStudent = await ExamAnswers.create({
@@ -37,13 +40,13 @@ const generateToStudent = async ({ language, studentId, teacherId, examId }) => 
     ])
 }
 
-const generateToGroup = async ({ language, teacherId, groupId }) => {
+const generateToGroup = async ({ language, teacherId, groupId, title }) => {
     const group = await Group.findById(groupId).populate('students');
 
     if(!group) throw new NotFoundError('Group not found')
     
     const studentsPromises = group.students.map(async student => {
-        const exam = await generateToStudent({ language, studentId: student._id, teacherId });
+        const exam = await generateToStudent({ language, studentId: student._id, teacherId, title });
     
         return exam;
     })
@@ -128,9 +131,7 @@ const getById = async (id) => {
 const getAllForTeacher = async ({teacherId}) => {       
     const exams = await Exam.find({teacher:teacherId});    
 
-    const examsWithTitle = await exams.filter((exam) => exam.title)
-
-    return examsWithTitle
+    return exams;
 }
 
 const getAllForStudent = async id => {
@@ -175,6 +176,32 @@ const finish = async (id, answers) => {
   return await exam.save()
 }
 
+const studentsByExam = async id => {
+    const exams = await ExamAnswers.find({exam:id}).populate('student').populate({
+        path: "exam",
+        select: "title date"
+    });
+
+    if(!exams) throw new NotFoundError("Exam not found");
+
+    return exams;
+}
+
+const studentsByExamAndGroup = async (examId, groupId) => {
+    const group = await Group.findById(groupId);
+
+    if(!group) throw new NotFoundError("Group not found");
+
+    const exams = await ExamAnswers.find({
+        exam: examId,
+        student: { $in: group.students.map(st => st._id) }
+    });
+    
+    if(!exams) throw new NotFoundError("Exam not found");
+
+    return exams;
+}
+
 /*
 const modifyExam = async id => {
     const exam = await Exam.findById(id).populate('questions');
@@ -196,4 +223,6 @@ module.exports = {
   getAllForStudent,
   getByIdForStudent,
   finish,
+  studentsByExam,
+  studentsByExamAndGroup,
 }

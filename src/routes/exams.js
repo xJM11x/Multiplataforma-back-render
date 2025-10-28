@@ -68,4 +68,16 @@ router.put('/:id',
   examsController.finish
 )
 
+router.get('/data/students/:id',
+  checkUserToken,
+  checkHasTeacherPrivileges,
+  examsController.studentsByExam
+)
+
+router.get('/data/group',
+  checkUserToken,
+  checkHasTeacherPrivileges,
+  examsController.studentsByExamAndGroup
+)
+
 module.exports = router

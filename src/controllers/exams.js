@@ -1,11 +1,11 @@
 const { examsService } = require("../services")
 
 const generateToStudent = async (req,res,next) => {
-    const { language, studentId } = req.body
+    const { language, studentId, title, numQuestions } = req.body
     const { id: teacherId } = req.user;
 
     try {
-        const exam = await examsService.generateToStudent({ language, studentId, teacherId });
+        const exam = await examsService.generateToStudent({ language, studentId, teacherId, title , numQuestions});
 
         return res.status(201).json(exam);
     } 
@@ -15,12 +15,12 @@ const generateToStudent = async (req,res,next) => {
 }
 
 const generateToGroup = async (req, res, next) => {
-  const { language } = req.body
+  const { language, title } = req.body
   const { _id: teacherId } = req.user
   const { id: groupId } = req.params
 
   try {
-    const exam = await examsService.generateToGroup({ language, teacherId, groupId });
+    const exam = await examsService.generateToGroup({ language, teacherId, groupId, title });
 
     return res.status(201).json(exam);
   } 
@@ -144,6 +144,31 @@ const finish = async (req, res, next) => {
   }
 }
 
+const studentsByExam = async (req, res, next) => {
+  const { id } = req.params;
+  try {
+    const exams = await examsService.studentsByExam(id);
+    
+    return res.status(200).json(exams);
+  }
+  catch (error) {
+    next(error);
+  }
+}
+
+const studentsByExamAndGroup = async (req, res, next) => {
+  const { examId, groupId } = req.body;
+
+  try{
+    const exams = await examsService.studentsByExamAndGroup(examId,groupId);
+  }
+  catch (error) {
+    next(error);
+  }
+}
+
+
+
 module.exports = {
   generateToStudent,
   generateToGroup,
@@ -155,5 +180,7 @@ module.exports = {
   getAllForTeacher,
   getAllForStudent,
   getByIdForStudent,
-  finish
+  finish,
+  studentsByExam,
+  studentsByExamAndGroup
 }

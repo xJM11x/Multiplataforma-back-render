@@ -21,6 +21,14 @@ const examSchema = new Schema({
         ref: 'User',
         required: true
     },
+    type: {
+        type:String,
+        required: true,
+        enum: {
+            values: ['normal','random'],
+            message: 'The value {VALUE} is not valid for type field'
+        }
+    },
     date: {
         type: Date,
         default: Date.now

@@ -16,6 +16,10 @@ const examAnswersSchema = new Schema({
         type: Number,
         default: 0
     },
+    sectionScores: {
+        type: Map,
+        of: Number // ej: Preguntas correctas por seccion
+    },
     isCompleted: {
         type: Boolean,
         default: false

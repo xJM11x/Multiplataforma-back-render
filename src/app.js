@@ -1,9 +1,12 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const cookieParser = require('cookie-parser');
 const routes = require('./routes/index.js');
 
 const  app = express();
+
+app.use('/audios', express.static(path.join(__dirname, 'audios')));
 
 app.use(express.json());
 app.use(cookieParser());

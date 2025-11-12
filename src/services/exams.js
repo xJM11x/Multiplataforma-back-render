@@ -1,52 +1,92 @@
 const { Group, Question, Exam, User, ExamAnswers } = require("../models");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
-const generateToStudent = async ({ language, studentId, teacherId, title, numQuestions }) => { //Random exam
-    let section = "1"; 
-    /*
-    if(language == "fr"){
-        section = '1';
+const generateToStudent = async ({ language, studentId, teacherId, title, numBySection, examId }) => {
+    const sections = Object.keys(numBySection); // ej. { 1: 3, 2: 4, 5: 2 }
+    let allQuestions = [];
+
+    for (const section of sections) {
+        const num = Number(numBySection[section]);
+
+        // Detectar si esta sección trabaja con "sets" (Listening, Reading, Writing)
+        const usesSets = ["1", "5"].includes(section); // 1=Listening, 5=Reading
+
+        if (usesSets) {
+            // Agrupar por set y seleccionar sets aleatorios
+            const randomSets = await Question.aggregate([
+                { $match: { language, section: Number(section) } },
+                { $group: { _id: "$set", count: { $sum: 1 } } },
+                { $sample: { size: num } }
+            ]);
+
+            // Traer todas las preguntas de esos sets
+            const selectedSetNames = randomSets.map(s => s._id);
+            const setQuestions = await Question.find({
+                language,
+                section: Number(section),
+                set: { $in: selectedSetNames }
+            });
+
+            // Si hay más preguntas de las necesarias, recortar
+            const limitedQuestions = setQuestions.slice(0, num);
+
+            allQuestions.push(...limitedQuestions);
+        } else {
+        // Secciones sin "set" (Grammar, Speaking)
+        const randomQuestions = await Question.aggregate([
+            { $match: { language, section: Number(section) } },
+            { $sample: { size: num } }
+        ]);
+        allQuestions.push(...randomQuestions);
+        }
     }
-    else{
-        section = '2';
-    }    */
-    const num = Number(numQuestions);
 
-    const questions = await Question.aggregate([
-        { $match: { language, section } },
-        { $sample: { size: num } },
-        { $sort: { section: 1, level: 1 } },
-    ]).exec()
+    // Ordenar preguntas por sección
+    allQuestions.sort((a, b) => a.section - b.section);
 
-    const questionIds = questions.map(q => q._id)
+    let exam
+    // Crear examen
+    const questionIds = allQuestions.map(q => q._id);
+    if(!examId){
+        exam = await Exam.create({
+            title,
+            language,
+            teacher: teacherId,
+            type: "random"
+        });
+    }    
 
-    const exam = await Exam.create({
-        title,
-        language,
-        teacher: teacherId,
-        type: "random"
-    })
-
-    const examStudent = await ExamAnswers.create({
-        exam: exam._id,
+    // Crear asignación estudiante-examen
+    await ExamAnswers.create({
+        exam: examId || exam._id,
         questions: questionIds,
         student: studentId
-    }); 
+    });
 
+    // Retornar examen completo poblado
     return await Exam.populate(exam, [
         { path: 'questions', model: 'Question' },
         { path: 'student', model: 'User' },
         { path: 'teacher', model: 'User' }
-    ])
-}
+    ]);
+};
 
-const generateToGroup = async ({ language, teacherId, groupId, title }) => {
+
+const generateToGroup = async ({ language, teacherId, groupId, title, numBySection }) => {
+    //({ language, teacherId, groupId, title, numBySection })
     const group = await Group.findById(groupId).populate('students');
 
     if(!group) throw new NotFoundError('Group not found')
     
+    const newExam = await Exam.create({
+        title,
+        language,
+        teacher: teacherId,
+        type: "random"
+    });
+        
     const studentsPromises = group.students.map(async student => {
-        const exam = await generateToStudent({ language, studentId: student._id, teacherId, title });
+        const exam = await generateToStudent({ language, studentId: student._id, teacherId, title, numBySection, examId: newExam._id });
     
         return exam;
     })
@@ -149,7 +189,7 @@ const getAllForStudent = async id => {
 const getByIdForStudent = async id => {
     const examFound = await ExamAnswers.findById(id).populate('student').populate({
         path: 'questions',
-        select: 'question answers'
+        select: 'question answers audio_url section'
     });
     if (!examFound) throw new NotFoundError('Exam not found')
 

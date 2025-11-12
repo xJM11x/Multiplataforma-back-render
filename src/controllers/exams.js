@@ -1,11 +1,11 @@
 const { examsService } = require("../services")
 
 const generateToStudent = async (req,res,next) => {
-    const { language, studentId, title, numQuestions } = req.body
+    const { language, studentId, title, numBySection } = req.body
     const { id: teacherId } = req.user;
 
     try {
-        const exam = await examsService.generateToStudent({ language, studentId, teacherId, title , numQuestions});
+        const exam = await examsService.generateToStudent({ language, studentId, teacherId, title , numBySection});
 
         return res.status(201).json(exam);
     } 
@@ -15,12 +15,12 @@ const generateToStudent = async (req,res,next) => {
 }
 
 const generateToGroup = async (req, res, next) => {
-  const { language, title } = req.body
+    const { language, title, numBySection } = req.body
   const { _id: teacherId } = req.user
   const { id: groupId } = req.params
 
   try {
-    const exam = await examsService.generateToGroup({ language, teacherId, groupId, title });
+    const exam = await examsService.generateToGroup({ language, teacherId, groupId, title, numBySection });
 
     return res.status(201).json(exam);
   } 

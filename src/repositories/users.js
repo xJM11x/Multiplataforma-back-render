@@ -44,8 +44,31 @@ const disableUser = async (id) => {
     return result.rows[0];
 }
 
-const update = async () => {
-    
+const update = async (id, data) => {
+    const fields = [];
+    const values = [];
+    let index = 1;
+
+    const allowedFields = [];
+
+
+    for (const key in data){
+        fields.push(`${key} = $${index}`);
+        values.push(data[key]);
+        index++;
+    }
+
+    values.push(id);
+
+    const query = `
+        UPDATE users
+        SET ${fields.join(', ')}
+        WHERE id $${index}
+        RETURNING *
+    `;
+
+    const result = await pool.query(query, values);
+    return result.rows[0];
 }
 
 

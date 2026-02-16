@@ -1,17 +1,17 @@
 const app = require('./app');
-const { PORT } = require('./config');
-const connectDb = require('./database');
+const {PORT} = require('./config/index.js');
+const pool = require('./db.js');
 
 const startServer = async () => {
-    try {
-        await connectDb();
+    try{
+        await pool.query("SELECT 1");
         app.listen(PORT, () => {
-            console.log("Server is running on port", PORT)
-        });
+            console.log("Server running on port", PORT)
+        })
     }
-    catch (error) {
-        console.error("Failed to start the server:", error);
+    catch(error){
+        console.error("Failed to start the server: ", error);
     }
 }
 
-startServer(); // Start the server
+startServer();

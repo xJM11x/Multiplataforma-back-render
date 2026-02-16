@@ -1,26 +1,17 @@
 const express = require('express');
-const cors = require('cors');
-const path = require('path');
 const cookieParser = require('cookie-parser');
-const routes = require('./routes/index.js');
+const cors = require('cors');
 
-const  app = express();
+const app = express();
 
-app.use('/audios', express.static(path.join(__dirname, 'audios')));
+/////////////////// Middlewares ///////////////////
 
-app.use(express.json());
-app.use(cookieParser());
-app.use(cors({
-    origin: 'http://localhost:5173',
-    credentials: true
-}));
+app.use(express.json()); // Hace que express pueda entender los archivos JSON que envia el cliente
+app.use(cookieParser()); // Convierte las cookies en un objeto facil de leer, como si fueran propiedades de un objeto, sino aparece solo como texto plano
+app.use(cors()); // Permite trafico/peticiones
 
-app.use('/api', routes);
+app.use('api');
 
-// Request structure:
-// Route -> maps endpoint and method ->
-// Controller -> handles HTTP request/response ->
-// Service -> contains the logic of the petition, calls Models ->
-// Model -> interacts with the database
+//////////////////////////////////////////////////
 
-module.exports = app; // Export the app for use in other files
+module.exports = app; // Exporta app para poder ser utilizado en los demas archivos

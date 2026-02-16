@@ -1,27 +1,27 @@
 class NotFoundError extends Error {
     constructor(message){
-        super(message) //Call to the constructor
-        this.statusCode = 404
+        super(message);
+        this.statusCode = 404;
     }
 }
 
 class BadRequestError extends Error {
     constructor(message){
-        super(message)
-        this.statusCode = 400
+        super(message);
+        this.statusCode = 400;
     }
 }
 
-class UnauthorizedError extends Error{
+class UnauthorizedError extends Error{    
     constructor(message){
-        super(message)
-        this.statusCode = 401
+        super(message);
+        this.statusCode = 401;
     }
 }
 
 class ForbiddenError extends Error{
     constructor(message){
-        super(message)
+        super(message);
         this.statusCode = 403
     }
 }

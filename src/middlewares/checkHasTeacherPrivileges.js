@@ -1,12 +1,13 @@
-const { ForbiddenError } = require("../utils/errors")
+const { ForbiddenError } = require("../utils/errors");
 
-const checkHasTeacherPrivileges = ( req, res, next) => {
-    const { role } = req.user
-    if (role !== 'teacher' && role !== 'admin'){
-        next(new ForbiddenError('Forbidden!'));
+const checkHasAdminPrivileges = ( req, res, next ) => {
+    const { role } = req.user;
+
+    if (role !== 'teacher'){
+        next(new ForbiddenError("Forbidden!"));
     }
 
-    next();    
+    next();
 }
 
-module.exports = checkHasTeacherPrivileges;
+module.exports = checkHasAdminPrivileges;

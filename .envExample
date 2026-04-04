@@ -1,10 +1,9 @@
 # Server
-DB_NAME=Multiplataforma
+DB_NAME=postgres
 DB_USER=postgres
-DB_PASSWORD=Lapicero08,
+DB_PASSWORD=password,
 DB_HOST=localhost
 DB_PORT=5432
 PORT=5000 # Port where the server will run
-DB_URI=mongodb://127.0.0.1:27017/
-JWT_SECRET=hola123 #Key to convert the token in data avaible to read
-JWT_REFRESH_SECRET=hola1234
+JWT_SECRET=clave #Key to convert the token in data avaible to read
+JWT_REFRESH_SECRET=clave

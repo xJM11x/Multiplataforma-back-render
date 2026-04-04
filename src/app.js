@@ -1,7 +1,7 @@
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
-
+const routes = require('./routes/index.js');
 const app = express();
 
 /////////////////// Middlewares ///////////////////
@@ -10,7 +10,7 @@ app.use(express.json()); // Hace que express pueda entender los archivos JSON qu
 app.use(cookieParser()); // Convierte las cookies en un objeto facil de leer, como si fueran propiedades de un objeto, sino aparece solo como texto plano
 app.use(cors()); // Permite trafico/peticiones
 
-app.use('api');
+app.use('/api', routes);
 
 //////////////////////////////////////////////////
 

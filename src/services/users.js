@@ -7,11 +7,9 @@ const create = async user => {
     // Cifrar la contraseña
     const hashedPassword = await bcrypt.hash(user.password, 10);
     const newUser = await usersRepositorie.create({ ...user, password: hashedPassword });
-    const payload = { sub: newUser.id, newUser };
-    
-    // BORRAR
-    console.log(newUser);
+    const payload = { sub: newUser.id, newUser };    
 
+    // Creacion del access token con los datos del usuario
     const accessToken = jwt.sign(payload, JWT_SECRET, {expiresIn: "1d"})
     const credentials = {
         user: newUser,
@@ -21,8 +19,8 @@ const create = async user => {
     return credentials;    
 }
 
-const getAllWithRole = async role => {
-    return await usersRepositorie.getAllWithRole(role);
+const getAllWithRole = async (role, itemsPerPage, page, orderBy) => {
+    return await usersRepositorie.getAllWithRole(role, itemsPerPage, page, orderBy);
 }
 
 const getById = async id => {
@@ -33,13 +31,19 @@ const getByPlate = async plate => {
     return await usersRepositorie.getByPlate(plate);
 }
 
-const update = async (id, data) => {
-    let newData;
-    if (data.password){
-        const hashedPassword = await bcrypt.hash(data.password, 10);
-        newData = { ...data, password: hashedPassword };
-    };
-    newData = { ...userData };
+const update = async (id, data) => {        
+    return await usersRepositorie.update(id, data);
+}
 
-    newData = await usersRepositorie.update(id, newData);
+const disableUser = async id => {
+    return await usersRepositorie.disableUser(id);
+}
+
+module.exports = {
+  create,
+  getAllWithRole,
+  getById,
+  getByPlate,
+  update,
+  disableUser
 }

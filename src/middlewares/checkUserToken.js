@@ -1,4 +1,5 @@
 const { JWT_SECRET } = require("../config");
+const { usersRepositorie } = require("../repositories");
 const { UnauthorizedError } = require("../utils/errors")
 const jwt = require('jsonwebtoken');
 
@@ -11,8 +12,20 @@ const checkUserToken = async ( req, res, next)=> {
 
     try {
         const decodedToken = jwt.verify(accessToken, JWT_SECRET);
+
+        const user = await usersRepositorie.getById(decodedToken.sub);
+
+        if(!user){
+            next(new UnauthorizedError('Invalid token'));
+        }
+        
+        req.user = user
+
+        next();
     }
     catch(error){
-
+        next(new UnauthorizedError('Not authorized'));
     }
 }
+
+module.exports = checkUserToken;

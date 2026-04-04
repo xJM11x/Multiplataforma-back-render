@@ -11,8 +11,7 @@ const checkUserToken = async ( req, res, next)=> {
     }    
 
     try {
-        const decodedToken = jwt.verify(accessToken, JWT_SECRET);
-
+        const decodedToken = jwt.verify(accessToken, JWT_SECRET);        
         const user = await usersRepositorie.getById(decodedToken.sub);
 
         if(!user){

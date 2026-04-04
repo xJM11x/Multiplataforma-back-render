@@ -9,6 +9,15 @@ const getById = async (id) => {
     return result.rows[0];
 }
 
+const getByEmail = async (email) => {
+    const result = await pool.query(
+        'SELECT * FROM users where email = $1',
+        [email]
+    );
+
+    return result.rows[0];
+}
+
 const create = async ({plate, name, email, password, lastName, role}) => {    
     const result = await pool.query(
         'INSERT INTO users (plate, name, email, password, last_name, role) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
@@ -95,7 +104,8 @@ module.exports = {
   create,
   getAllWithRole,
   getById,
+  getByEmail,
   getByPlate,
   update,
-  disableUser
+  disableUser  
 }

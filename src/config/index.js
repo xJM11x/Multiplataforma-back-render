@@ -1,6 +1,6 @@
 require('dotenv').config()
 
-const { PORT, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT, DB_NAME, JWT_SECRET } = process.env;
+const { PORT, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT, DB_NAME, JWT_SECRET, JWT_REFRESH_SECRET } = process.env;
 
 if (!JWT_SECRET) {
     throw new Error('JWT_SECRET is not defined in the environment variables');
@@ -26,6 +26,9 @@ if (!PORT) {
 if (!JWT_SECRET){
     throw new Error('JWT_SECRET is not defined in the enviroment variables');
 }
+if (!JWT_REFRESH_SECRET){
+    throw new Error('JWT_REFRESH_SECRET is not defined in the enviroment variables');
+}
 
 module.exports = {
     PORT,
@@ -34,5 +37,6 @@ module.exports = {
     DB_HOST,
     DB_PORT,
     DB_NAME,
-    JWT_SECRET
+    JWT_SECRET,
+    JWT_REFRESH_SECRET
 }

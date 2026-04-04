@@ -1,13 +1,16 @@
 const { Router } = require('express');
 const listEndpoints = require('express-list-endpoints');
 const users = require('./users');
+const auth = require('./auth');
 
 const router = Router();
 
 router.use("/users", users);
+router.use("/auth", auth);
 
 const routes = {
     "/users": users,
+    "/auth": auth
 }
 
 Object.entries(routes).forEach(([path, handler]) => {

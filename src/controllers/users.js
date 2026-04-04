@@ -27,6 +27,14 @@ const create = async (req,res) => {
     }
 }
 
+/**
+ * Endpoint para obtener usuarios paginados
+ * 
+ * Query params:
+ * ?page=1
+ * ?itemsPerPage=10
+ * ?orderBy=+lastname
+ */
 const getAllStudents = async (req, res) => {
     const {        
         itemsPerPage = 10,
@@ -43,6 +51,14 @@ const getAllStudents = async (req, res) => {
 
 }
 
+/**
+ * Endpoint para obtener usuarios paginados
+ * 
+ * Query params:
+ * ?page=1
+ * ?itemsPerPage=10
+ * ?orderBy=+lastname
+ */
 const getAllTeachers = async (req, res) => {
     const {        
         itemsPerPage = 10,
@@ -60,6 +76,15 @@ const getAllTeachers = async (req, res) => {
 
 }
 
+/**
+ * Endpoint para obtener usuarios paginados
+ * 
+ * Query params:
+ * ?role=admin
+ * ?page=1
+ * ?itemsPerPage=10
+ * ?orderBy=+lastname
+ */
 const getAllAdmins = async (req, res) => {
     const {        
         itemsPerPage = 10,

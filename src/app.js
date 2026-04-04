@@ -12,6 +12,14 @@ app.use(cors()); // Permite trafico/peticiones
 
 app.use('/api', routes);
 
+app.use((err, req, res, next) => {
+
+    res.status(err.statusCode || 500).json({
+        error: true,
+        message: err.message
+    });
+
+});
 //////////////////////////////////////////////////
 
 module.exports = app; // Exporta app para poder ser utilizado en los demas archivos

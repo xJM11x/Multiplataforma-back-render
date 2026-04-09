@@ -11,7 +11,7 @@ const getById = async (id) => {
 
 const getByEmail = async (email) => {
     const result = await pool.query(
-        'SELECT * FROM users where email = $1',
+        'SELECT * FROM users WHERE email = $1',
         [email]
     );
 
@@ -29,17 +29,17 @@ const create = async ({plate, name, email, password, lastName, role}) => {
 
 const getAllWithRole = async (role, itemsPerPage, page, orderBy) => {
     const orderMap = {
-        "+lastname": "last_name ASC",
+        "lastname": "last_name ASC",
         "-lastname": "last_name DESC",
-        "+name": "name ASC",
+        "name": "name ASC",
         "-name": "name DESC",
-        "+plate": "plate ASC",
+        "plate": "plate ASC",
         "-plate": "plate DESC"
-    };
-    
+    };        
+
     const ordered = orderMap[orderBy] || "last_name ASC";
 
-    const query =  `SELECT * FROM users WHERE role = $1 ORDER BY ${ordered} LIMIT $2 OFFSET ($3 - 1) * $2`;
+    const query =  `SELECT * FROM users WHERE role = $1 ORDER BY ${ordered} LIMIT $2 OFFSET ($3 - 1) * $2`;    
 
     const result = await pool.query(
         query,

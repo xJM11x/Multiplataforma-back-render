@@ -1,0 +1,420 @@
+const pool = require("../db")
+
+const getExamById = async (examId) => {
+    const result = await pool.query(
+        'SELECT * FROM exams WHERE id = $1',
+        [examId]
+    )
+    
+    return result.rows[0];
+}
+
+const assignToGroup = async (examId, groupId) => {
+    const result = await pool.query(
+        'INSERT INTO group_exams (exam_id, group_id) VALUES ($1, $2) RETURNING *',
+        [examId, groupId]
+    );
+
+    return result.rows[0]; 
+}
+
+const getAll = async () => {
+    const result = await pool.query(
+        'SELECT * FROM exams'
+    )
+
+    return result.rows;
+}
+
+const getAllForTeacher = async (teacherId) => {
+    const result = await pool.query(
+        'SELECT * FROM exams WHERE teacher_id = $1',
+        [teacherId]
+    )
+
+    return result.rows;
+}
+
+/**
+ * Obtener todos los exmanes del estudiante
+ * @param {*} studentId 
+ * @returns 
+ */
+const getAllForStudent = async (studentId) =>{
+    const result = await pool.query(
+        `SELECT DISTINCT ON (e.id)
+            e.*,
+
+            g.name as group_name,
+            ea.id AS attempt_id,
+            ea.score,
+            ea.is_completed
+
+            FROM exams e
+
+            JOIN group_exams ge
+                ON ge.exam_id = e.id
+
+            JOIN group_users gu
+                ON gu.group_id = ge.group_id
+
+            JOIN groups g
+                ON g.id = ge.group_id
+        
+            LEFT JOIN LATERAL (
+                SELECT *
+                FROM exam_attempts ea
+                WHERE ea.exam_id = e.id
+                AND ea.student_id = $1
+                ORDER BY ea.id DESC
+                LIMIT 1
+            ) ea ON true               
+
+            WHERE gu.user_id = $1
+            OR ge.user_id = $1;
+        `,
+        [studentId]
+    )
+    
+    return result.rows;
+}
+
+const searchExamByStudentAndExam = async (studentId, examId) =>{
+    const result = await pool.query(
+        `SELECT            
+            DISTINCT 
+            e.*,      
+            g.name as group_name
+            FROM exams e
+
+            JOIN group_exams ge
+                ON ge.exam_id = e.id
+
+            JOIN group_users gu
+                ON gu.group_id = ge.group_id
+
+            JOIN groups g
+                ON g.id = ge.group_id
+
+            WHERE gu.user_id = $1
+            AND e.id = $2;
+        `,
+        [studentId, examId]
+    )
+    
+    return result.rows[0];
+}
+
+
+// CAMBIAR examId por attemptId
+const getQuestionsForStudent = async (attemptId, itemsPerPage, page) => {
+    const result = await pool.query(
+        `
+        SELECT
+            eq.exam_id,
+            eq.attempt_id,
+            eq.question_id,
+            eq.sort_order,
+            eq.points,
+
+            q.question,
+            q.language,
+            q.section,
+            q.audio_url,
+            q.reading,
+            q.type,
+
+
+            json_agg(
+                json_build_object(
+                    'option_id', qo.id,
+                    'img_url', qo.img_url,
+                    'text', qo.text
+                )
+                ORDER BY qo.id
+            ) AS options
+
+
+        FROM exam_questions eq
+
+        JOIN questions q
+            ON q.id = eq.question_id
+
+        JOIN question_options qo
+            ON qo.question_id = q.id
+            
+        WHERE eq.question_id IN (
+            SELECT question_id
+            FROM exam_questions
+            WHERE attempt_id = $1            
+            ORDER BY sort_order
+            LIMIT $2 OFFSET ($3 - 1) * $2
+        )
+        GROUP BY
+            eq.exam_id,
+            eq.attempt_id,
+            eq.question_id,
+            eq.sort_order,
+            eq.points,
+            q.question,
+            q.language,
+            q.section,
+            q.audio_url,
+            q.reading,
+            q.type
+
+        ORDER BY eq.sort_order;
+        `,
+        [attemptId, itemsPerPage, page]
+    )
+
+    return result.rows;
+}
+
+const answerQuestion = async (attemptId, questionId, answerId, text) => {
+
+    if (answerId && text) {
+        throw new Error("Solo puedes responder con opción o texto, no ambos");
+    }
+
+    const result = await pool.query(
+        `
+        INSERT INTO exam_answers 
+        (attempt_id, question_id, option_id, answer_text) 
+        VALUES ($1, $2, $3, $4)
+
+        ON CONFLICT (attempt_id, question_id)
+        DO UPDATE SET
+            option_id = EXCLUDED.option_id,
+            answer_text = EXCLUDED.answer_text
+
+        RETURNING *
+        `,
+        [
+            attemptId,
+            questionId,
+            answerId ?? null,
+            text ?? null
+        ]
+    );
+
+    return result.rows[0];
+}
+
+const getExamQuestion = async (attemptId, questionId) => {
+    const result = await pool.query(
+        `
+        SELECT sort_order
+        FROM exam_questions
+        WHERE attempt_id = $1 AND question_id = $2
+        `,
+        [attemptId, questionId]
+    );    
+
+    return result.rows[0];
+}
+
+const updateLastAnswered = async (sortOrder,attemptId) => {
+    
+    const result = await pool.query(
+        `
+        UPDATE exam_attempts
+        SET last_answered = GREATEST(COALESCE(last_answered, 0), $1)
+        WHERE id = $2
+        `,
+        [sortOrder, attemptId]
+    );        
+}
+
+const getExamAttempt = async (attemptId) => {
+    const result = await pool.query(
+        'SELECT * FROM exam_attempts WHERE id = $1',
+        [attemptId]
+    );
+
+    return result.rows[0];
+}
+
+const getExamAttemptForStudent = async (examId, studentId) => {    
+    const result = await pool.query(
+        'SELECT * FROM exam_attempts WHERE exam_id = $1 AND student_id = $2',
+        [examId,studentId]
+    );
+
+    if(result.rowCount === 0){
+        return null;
+    }
+
+    return result.rows[0];
+}
+
+
+
+const qualifyExam = async (attemptId) => {            
+    const result = await pool.query(
+        `
+        SELECT 
+            q.section,
+            COALESCE(SUM(
+                CASE 
+                    WHEN qo.is_correct = true THEN eq.points
+                    ELSE 0
+                END
+            ), 0) AS score_per_section
+        FROM exam_questions eq
+
+        JOIN questions q
+            ON q.id = eq.question_id
+
+        LEFT JOIN exam_answers ea
+            ON ea.question_id = eq.question_id
+            AND ea.attempt_id = eq.attempt_id
+
+        LEFT JOIN question_options qo
+            ON qo.id = ea.option_id
+
+        WHERE eq.attempt_id = $1
+        AND q.type = 'multiple_choice'
+
+        GROUP BY q.section
+        ORDER BY q.section;
+        `,
+        [attemptId]        
+    )
+
+    return result.rows;
+}
+
+
+// Espera el resultado de la calificacion de los examenes
+const updateAttempt = async (result, attemptId) => {    
+    const sectionScores = {};
+    let totalScore = 0;
+
+    for (const row of result) {
+        sectionScores[row.section] = Number(row.score_per_section);
+        totalScore += Number(row.score_per_section);
+    }
+
+    await pool.query(
+        `
+        UPDATE exam_attempts
+        SET 
+            score = $2,
+            section_scores = $3,
+            is_completed = true,
+            finished_at = NOW()
+        WHERE id = $1
+        `,
+        [attemptId, totalScore, sectionScores]
+    );
+
+    return { totalScore, sectionScores };
+};
+
+
+const getStudentsByExam = async (examId, itemsPerPage, page, orderBy) => {
+    
+    const orderMap = {
+        "lastname": "last_name ASC",
+        "-lastname": "last_name DESC",
+        "name": "name ASC",
+        "-name": "name DESC",
+        "plate": "plate ASC",
+        "-plate": "plate DESC",
+        "score": "score ASC",
+        "-score": "score DESC"
+    };        
+
+    const ordered = orderMap[orderBy] || "last_name ASC";
+
+    const query = `
+        SELECT 
+            u.id,
+            u.name,
+            u.last_name,
+            u.plate,
+
+            ea.id AS attempt_id,
+            ea.score,
+            ea.is_completed,
+            ea.section_scores
+
+        FROM group_exams ge
+
+        JOIN group_users gu
+            ON gu.group_id = ge.group_id
+
+        JOIN users u
+            ON u.id = gu.user_id
+
+        LEFT JOIN exam_attempts ea
+            ON ea.exam_id = ge.exam_id
+            AND ea.student_id = u.id
+
+        WHERE ge.exam_id = $1
+
+        ORDER BY ${ordered}
+
+        LIMIT $2 OFFSET ($3 - 1) * $2`
+    
+    const result = await pool.query(
+        query,
+        [examId, itemsPerPage, page]
+    )
+
+    return result.rows;
+}
+
+
+const createExam = async (sections, title, language, teacherId) => {
+    const result = await pool.query(
+        'INSERT INTO exams (sections, title, language, teacher_id) VALUES ($1, $2, $3, $4) RETURNING *',
+        [sections, title, language, teacherId]
+    )
+
+    return result.rows[0];
+}
+
+const createAttempt = async (examId, studentId) => {
+    const result = await pool.query(
+        'INSERT INTO exam_attempts (exam_id, student_id) VALUES($1, $2) RETURNING *',
+        [examId, studentId]
+    )
+    
+    return result.rows[0];
+}
+
+const checkQuestionsByAttemptId = async (attemptId) => {
+    const result = await pool.query(
+        'SELECT * FROM exam_questions WHERE attempt_id = $1',
+        [attemptId]
+    );
+
+    if(result.rowCount === 0){
+        return null;
+    }
+
+    return result.rowCount;
+}
+
+module.exports = {
+    getExamById,
+    assignToGroup,
+    getAll, 
+    getAllForTeacher,
+    getAllForStudent,
+    getQuestionsForStudent,
+    getExamAttemptForStudent,
+    answerQuestion,
+    getExamAttempt,    
+    qualifyExam,
+    getStudentsByExam,
+    createExam,
+    createAttempt,
+    searchExamByStudentAndExam,
+    checkQuestionsByAttemptId,
+    getExamQuestion,
+    updateLastAnswered, 
+    updateAttempt
+}

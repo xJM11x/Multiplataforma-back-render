@@ -1,0 +1,228 @@
+const { questionsRepositorie, examRepositorie, groupsRepositorie, usersRepositorie } = require("../repositories");
+const { NotFoundError, BadRequestError } = require("../utils/errors");
+
+/**
+ * 
+ * @param {*} examData 
+ * sections: { 1: 3, 2: 4, 5: 2 }
+ * title: "Example"
+ * teacher_id
+ * language
+ * @param {*} teacherId 
+ * @returns exam
+ */
+const createExam = async ( sections, title, language, teacherId ) => {    
+
+    const teacher = await usersRepositorie.getById(teacherId);
+
+    if(!teacher){
+        throw new NotFoundError("Teacher not found!");
+    }
+
+    if(!sections || !title || !language){
+        throw new BadRequestError("Not enought data!");
+    }
+
+    const exam = examRepositorie.createExam(sections, title, language, teacherId);
+
+    return exam;
+}          
+
+const generateToStudent = async ( studentId, examId ) => {
+
+    const exam = await examRepositorie.searchExamByStudentAndExam(studentId, examId);
+    if(!exam){
+        throw new NotFoundError("Exam not found!");
+    }
+
+    let examAttempt = await examRepositorie.getExamAttemptForStudent(examId, studentId);    
+        
+    if(examAttempt) {        
+        const haveQuestions = await examRepositorie.checkQuestionsByAttemptId(examAttempt.id);
+        if(haveQuestions){
+            return examAttempt;
+        }        
+    }
+    else{
+        examAttempt = await examRepositorie.createAttempt(examId, studentId);
+    }
+    
+    if(!examAttempt){
+        throw new BadRequestError("Internal server error");
+    }   
+
+    const sections = Object.keys(exam.sections); // ej. { 1: 3, 2: 4, 5: 2 } //1: Listening, 2: Grammar, 3:Writing, 4: speaking, 5:Reading El 3 no se que es            
+
+    let questions = [];
+    let res;
+    for (const section of sections) {
+        const limit = Number(exam.sections[section]); 
+
+        // Detectar si esta sección trabaja con "sets" (Listening, Reading)
+        const usesSets = ["1", "5"].includes(section); // 1=Listening, 5=Reading
+        
+        if(usesSets){
+            res = await questionsRepositorie.getQuestionsBySectionAndSet(section, exam.language, limit); 
+        }
+        else{
+            res = await questionsRepositorie.getQuestionsBySection(section, exam.language, limit);
+        }                
+        questions.push(...res);
+    }
+    
+    let sortOrder = 0;
+
+    const placeholders = [];
+    const values = [];
+
+    if(questions.length <= 0){
+        throw new BadRequestError("Not enough questions");
+    }
+
+    for (const question of questions) {
+        sortOrder = sortOrder + 1;
+        placeholders.push(`($1, $2, $${values.length+3}, $${values.length+4})`);
+
+        values.push(question.id, sortOrder);
+    }    
+
+    const newQuestions = await questionsRepositorie.addQuestionToStudentExam(examId, examAttempt.id, placeholders, values);
+    
+    if (!newQuestions){
+        throw new BadRequestError("Internal server error");
+    }
+
+    return examAttempt;    
+};
+
+
+const assignToGroup = async ( examId, groupId ) => {           
+    const group = await groupsRepositorie.getById(groupId);    
+
+    if(!group) throw new NotFoundError('Group not found');
+    
+    const exam = await examRepositorie.getExamById(examId);
+
+    if(!exam) throw new NotFoundError('Group not found');
+
+    const result = await examRepositorie.assignToGroup(examId, groupId);                
+
+    return result;
+}
+
+const getAll = async () => {
+    return await examRepositorie.getAll();
+}
+
+const getById = async (id) => {
+    return await examRepositorie.getExamById(id);
+}
+
+const getAllForTeacher = async (teacherId) => {       
+    const exams = await examRepositorie.getAllForTeacher(teacherId);  
+
+    return exams;
+}
+
+const getAllForStudent = async id => {    
+    const exams = await examRepositorie.getAllForStudent(id);
+
+    return exams;
+}
+
+const getQuestionsForStudent = async (attemptId, itemsPerPage, page) => {
+    const questions = await examRepositorie.getQuestionsForStudent(attemptId, itemsPerPage, page)
+
+    return questions;
+}
+
+const answerQuestion = async (attemptId, questionId, answerId, text) => {    
+
+    
+    const examAttempt = await examRepositorie.getExamAttempt(attemptId);
+
+    if(!examAttempt) throw new NotFoundError("ExamAttempt not found");
+
+    const answer = await examRepositorie.answerQuestion(attemptId, questionId, answerId, text);
+
+    const question = await examRepositorie.getExamQuestion(attemptId,questionId);
+
+    if(question.sort_order){
+        await examRepositorie.updateLastAnswered(question.sort_order, attemptId);
+    }
+
+    return answer;
+}
+
+const finish = async (attemptId) => {
+    
+    const attempt = await examRepositorie.getExamAttempt(attemptId);
+    
+    if (!attempt) throw new NotFoundError('Student exam not found');
+
+    if (attempt.is_completed) throw new BadRequestError('Exam already completed')
+
+    const score = await examRepositorie.qualifyExam(attemptId);
+    
+    /* 
+    RESULTADO DE SCORE
+    [
+        {
+            "section": 1,
+            "score_per_section": "0"
+        },
+        {s
+            "section": 2,
+            "score_per_section": "0"
+        }
+    ]
+    */    
+
+    const result = await examRepositorie.updateAttempt(score, attemptId);    
+    
+    return await result;
+}
+
+const studentsByExam = async (examId, itemsPerPage, page, orderBy) => {
+    const students = await examRepositorie.getStudentsByExam(examId, itemsPerPage, page, orderBy);    
+
+    return students;
+}
+
+const studentsByExamAndGroup = async (examId, groupId, itemsPerPage, page, orderBy) => {
+    const group = await groupsRepositorie.getById(groupId);
+
+    if(!group) throw new NotFoundError("Group not found");
+
+    const students = await examRepositorie.getStudentsByExam(examId, groupId, itemsPerPage, page, orderBy);    
+
+    return students;
+}
+
+const getExamAttempt = async (examId, studentId) => {
+    const exam = await examRepositorie.getExamById(examId);
+
+    if(!exam) throw new NotFoundError("Exam not found");
+
+    const examAttempt = await examRepositorie.getExamAttempt(examId, studentId);
+
+    if(!examAttempt) throw new NotFoundError("ExamAttempt not found");
+
+    return examAttempt;    
+}
+
+module.exports = {
+  generateToStudent,
+  assignToGroup,
+  createExam,
+  getAll,
+  getById,
+  getAllForTeacher,
+  getAllForStudent,
+  getExamAttempt,
+  getQuestionsForStudent,
+  finish,
+  answerQuestion,
+  studentsByExam,
+  studentsByExamAndGroup,
+}

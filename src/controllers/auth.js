@@ -5,7 +5,7 @@ const login = async (req, res, next) => {
         next("Undefined")
     }
     const { email, password } = req.body
-
+        
     try {
         const credentials = await authService.login(email, password);        
         res.cookie('accessToken', credentials.accessToken, {

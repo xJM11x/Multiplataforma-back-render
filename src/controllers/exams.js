@@ -1,0 +1,196 @@
+const { examsService } = require("../services")
+
+const generateToStudent = async (req,res,next) => {
+  const { examId } = req.params;
+  const { id:studentId } = req.user;
+  
+  try {
+      const exam = await examsService.generateToStudent( studentId, examId);
+
+      return res.status(201).json(exam);
+  } 
+  catch (error) {
+      next(error)  
+  }
+}
+
+const assignExamToGroup = async (req, res, next) => {
+  const { examId, groupId } = req.body    
+
+  try {
+    const exam = await examsService.assignToGroup(examId, groupId);
+
+    return res.status(201).json(exam);
+  } 
+  catch (error) {
+    next(error);
+  }
+}
+
+const createExam = async (req, res, next) => {
+    const { sections, title, language } = req.body
+    const { id: teacherId } = req.user
+
+    try {
+        const exam = await examsService.createExam( sections, title, language, teacherId);
+        return res.status(201).json(exam);
+    }
+    catch (error) {
+        next(error);
+    }
+} 
+
+const getAll = async (req, res, next) => {
+  try {
+    const exams = await examsService.getAll();
+
+    return res.status(200).json(exams);
+  } 
+  catch (error) {
+    next(error);
+  }
+}
+
+const getById = async (req, res, next) => {
+  const { id } = req.params;
+
+  try {
+    const exam = await examsService.getById(id);
+
+    return res.status(200).json(exam);
+  } 
+  catch (error) {
+    next(error);
+  }
+}
+
+const getAllForTeacher = async (req, res, next) => {
+    const { id: teacherId } = req.user
+    
+    try {
+        const exams = await examsService.getAllForTeacher(teacherId);
+        return res.status(200).json(exams);
+    }
+    catch (error){
+        next(error);
+    }
+}
+
+const getAllForStudent = async (req, res, next) => {    
+    const { id } = req.user; 
+    try {
+        const exam = await examsService.getAllForStudent(id);
+        return res.status(200).json(exam);
+    }
+    catch (error){
+        next(error);
+    }
+}
+
+const getQuestionsForStudent = async (req, res, next) => {
+  const {        
+      itemsPerPage = 10,
+      page = 1,
+  } = req.query;
+  const { attemptId } = req.params;
+  const { id:studentId } = req.user;
+  
+  try {
+    const exam = await examsService.getQuestionsForStudent(attemptId, itemsPerPage, page);
+
+    return res.status(200).json(exam);
+  } 
+  catch (error) {
+    next(error);
+  }
+}
+
+const finish = async (req, res, next) => {  
+  const { attemptId } = req.params;
+
+  try {
+    const exam = await examsService.finish(attemptId);
+
+    return res.status(200).json(exam);
+  } 
+  catch (error) {
+    next(error);
+  }
+}
+
+const studentsByExam = async (req, res, next) => {
+  const {        
+      itemsPerPage = 10,
+      page = 1,
+      orderBy = "last_name"
+  } = req.query;
+  const { id:examId } = req.params;
+  try {
+    const exams = await examsService.studentsByExam(examId, itemsPerPage, page, orderBy);
+    
+    return res.status(200).json(exams);
+  }
+  catch (error) {
+    next(error);
+  }
+}
+
+const studentsByExamAndGroup = async (req, res, next) => {
+  const {        
+      itemsPerPage = 10,
+      page = 1,
+      orderBy = "last_name"
+  } = req.query;  
+  const { examId, groupId } = req.body;
+
+  try{
+    const exams = await examsService.studentsByExamAndGroup(examId,groupId,itemsPerPage, page, orderBy);
+    
+    return res.status(200).json(exams);
+  }
+  catch (error) {
+    next(error);
+  }
+}
+
+const getExamAttempt = async (req, res, next) => {
+  const {examId, id: studentId} = req.body;
+
+  try{
+    const examAttempt = await examsService.getExamAttempt(examId, studentId);
+    
+    return res.status(200).json(examAttempt);
+  }
+  catch (error) {
+    next(error);
+  }  
+}
+
+const answerQuestion = async (req, res, next) => {
+  const {attemptId, questionId, answerId, text} = req.body;
+    
+  try{
+    const examAttempt = await examsService.answerQuestion(attemptId, questionId, answerId, text);
+    
+    return res.status(200).json(examAttempt);
+  }
+  catch (error) {
+    next(error);
+  }  
+}
+
+module.exports = {
+  generateToStudent,  
+  createExam,
+  assignExamToGroup,
+  getAll,
+  getById,
+  getAllForTeacher,
+  getAllForStudent,
+  getQuestionsForStudent,
+  finish,
+  studentsByExam,
+  studentsByExamAndGroup,
+  getExamAttempt,
+  answerQuestion
+}

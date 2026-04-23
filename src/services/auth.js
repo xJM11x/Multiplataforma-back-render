@@ -6,8 +6,8 @@ const { usersRepositorie } = require('../repositories');
 
 const login = async (email,password) => {        
     const user = await usersRepositorie.getByEmail(email);
-
-    if (!user.password){        
+        
+    if (!user){        
         throw new BadRequestError("Invalid email or password");        
     }
 

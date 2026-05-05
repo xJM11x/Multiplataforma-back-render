@@ -16,6 +16,12 @@ router.post('/groups',
   examsController.assignExamToGroup
 )
 
+router.post('/student',
+  checkUserToken,
+  checkHasTeacherPrivileges,
+  examsController.assignToStudent
+)
+
 
 /* Logica del examen: 
   Obtiene examenes -> pasa los datos a generateToStudent para generar las preguntas
@@ -69,13 +75,13 @@ router.get('/data/students/:id',
   examsController.studentsByExam
 )
 
-// 
-/*
-router.get('/data/group',
+
+//Examenes por grupo
+router.get('/data/group/:groupId',
   checkUserToken,
   checkHasTeacherPrivileges,
-  examsController.studentsByExamAndGroup
-) */
+  examsController.getByGroup
+)
 
 // Checa esta, esta bien mal hecha (TODOOOO)
 router.put('/finish/:attemptId',

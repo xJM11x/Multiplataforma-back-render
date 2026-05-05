@@ -27,6 +27,19 @@ const assignExamToGroup = async (req, res, next) => {
   }
 }
 
+const assignToStudent = async (req, res, next) => {
+  const { examId, studentId } = req.body;
+  
+  try{
+    const exam = await examsService.assignToStudent(examId,  studentId);
+    
+    return res.status(201).json(exam);
+  }
+  catch(error){
+    next(error);
+  }
+}
+
 const createExam = async (req, res, next) => {
     const { sections, title, language } = req.body
     const { id: teacherId } = req.user
@@ -135,23 +148,20 @@ const studentsByExam = async (req, res, next) => {
   }
 }
 
-const studentsByExamAndGroup = async (req, res, next) => {
-  const {        
-      itemsPerPage = 10,
-      page = 1,
-      orderBy = "last_name"
-  } = req.query;  
-  const { examId, groupId } = req.body;
+const getByGroup = async (req,res,next) => {
+  const {groupId} = req.params;
 
   try{
-    const exams = await examsService.studentsByExamAndGroup(examId,groupId,itemsPerPage, page, orderBy);
-    
+    const exams = await examsService.getByGroup(groupId);
+
     return res.status(200).json(exams);
   }
-  catch (error) {
+  catch{
     next(error);
-  }
+  }  
 }
+
+
 
 const getExamAttempt = async (req, res, next) => {
   const {examId, id: studentId} = req.body;
@@ -183,14 +193,15 @@ module.exports = {
   generateToStudent,  
   createExam,
   assignExamToGroup,
+  assignToStudent,
   getAll,
   getById,
   getAllForTeacher,
   getAllForStudent,
   getQuestionsForStudent,
   finish,
-  studentsByExam,
-  studentsByExamAndGroup,
+  studentsByExam,  
   getExamAttempt,
-  answerQuestion
+  answerQuestion,
+  getByGroup
 }

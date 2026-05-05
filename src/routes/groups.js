@@ -21,6 +21,12 @@ router.get('/',
     groupsController.getAll
 )
 
+router.get('/students/:groupId', 
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    groupsController.getStudents
+)
+
 router.get('/:id',
     checkUserToken,
     checkHasTeacherPrivileges,

@@ -19,9 +19,22 @@ const create = async user => {
     return credentials;    
 }
 
+const getAllStudents = async (itemsPerPage, page, orderBy, status, groupId, teacherId, search) => {
+    return await usersRepositorie.getAllStudents(itemsPerPage, page, orderBy, status, groupId, teacherId, search);
+}
+
+const getAllTeachers = async (itemsPerPage, page, orderBy, status, groupId, search) => {
+    return await usersRepositorie.getAllTeachers(itemsPerPage, page, orderBy, status, groupId, search);
+}
+
+const getAllAdmins = async (itemsPerPage, page, orderBy, search) => {
+    return await usersRepositorie.getAllAdmins(itemsPerPage, page, orderBy, search);
+}
+/*
 const getAllWithRole = async (role, itemsPerPage, page, orderBy) => {
     return await usersRepositorie.getAllWithRole(role, itemsPerPage, page, orderBy);
 }
+*/
 
 const getById = async id => {
     return await usersRepositorie.getById(id);
@@ -40,10 +53,12 @@ const disableUser = async id => {
 }
 
 module.exports = {
-  create,
-  getAllWithRole,
+  create,  
   getById,
   getByPlate,
   update,
-  disableUser
+  disableUser,
+  getAllTeachers,
+  getAllAdmins,
+  getAllStudents
 }

@@ -24,9 +24,14 @@ const create = async (name, career, teacher) => {
     return groupCreated;
 }
 
-const getAll = async (itemsPerPage, page, orderBy) => {
-    return await groupsRepositorie.getAll(itemsPerPage, page, orderBy);
+const getAll = async (itemsPerPage, page, orderBy, search) => {
+    return await groupsRepositorie.getAll(itemsPerPage, page, orderBy, search);
 }
+
+const getStudents = async (groupId, itemsPerPage, page, orderBy) => {
+    return await groupsRepositorie.getStudents(groupId, itemsPerPage, page, orderBy);
+}
+
 
 const getById = async (id) => {
     const groupFound = await groupsRepositorie.getById(id);
@@ -168,7 +173,8 @@ module.exports= {
     addStudentByPlate,
     removeStudent,
     changeTeacher,
-    remove
+    remove,
+    getStudents
 }
 
 

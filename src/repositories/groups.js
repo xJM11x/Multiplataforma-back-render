@@ -10,33 +10,105 @@ const create = async (name, career, teacher) => {
     return result.rows[0];    
 }
 
-const getAll = async (itemsPerPage, page, orderBy) => {
+const getAll = async (itemsPerPage, page, orderBy, search) => {
     const orderMap = {        
         "+name": "name ASC",
         "-name": "name DESC",        
     };
-    
+
+    let paramIndex = 1;
+    let values = [];
+    let filters = "";
+
+    if (search) {
+        filters += `
+            WHERE (
+                g.name ILIKE $${paramIndex} OR
+                u.last_name ILIKE $${paramIndex} OR
+                u.plate ILIKE $${paramIndex}
+            )
+        `;
+        //4
+    values.push(`%${search}%`);
+        paramIndex++; //5
+    }
+
     const ordered = orderMap[orderBy] || "name ASC";
 
-    const query =  `SELECT * FROM groups ORDER BY ${ordered} LIMIT $1 OFFSET ($2 - 1) * $1`;
+    values.push(itemsPerPage);
+    values.push(page);
+
+    const query =  
+    `SELECT
+        g.*,
+        (
+            SELECT COUNT(*)
+            FROM group_users gu
+            JOIN groups g
+                ON g.id = gu.group_id            
+        ) AS total_students,
+        CONCAT(u.name, ' ', u.last_name) AS teacher_name
+        FROM groups g
+        LEFT JOIN users u
+            ON u.id = g.teacher_id
+        ${filters}        
+        ORDER BY ${ordered} 
+        LIMIT $${paramIndex++} OFFSET ($${paramIndex} - 1) * $${paramIndex - 1}`;
 
     const result = await pool.query(
         query,
-        [itemsPerPage, page]
+        values
     );
 
     return result.rows;
 }
 
+const getStudents = async (groupId, itemsPerPage, page, orderBy) => {
+    const orderMap = {
+        "lastname": "last_name ASC",
+        "-lastname": "last_name DESC",
+        "name": "name ASC",
+        "-name": "name DESC",
+        "plate": "plate ASC",
+        "-plate": "plate DESC"
+    };        
+
+    
+    
+    const ordered = orderMap[orderBy] || "last_name ASC";
+    
+    const role = "student";
+
+    const query =  `SELECT 
+                        u.*
+                    FROM group_users gu
+                    JOIN users u
+                        ON gu.user_id = u.id                    
+                    WHERE gu.group_id = $1 
+                    AND gu.role = $4
+                    ORDER BY ${ordered} LIMIT $2 OFFSET ($3 - 1) * $2`;    
+
+    const result = await pool.query(
+        query,
+        [groupId, itemsPerPage, page, role]
+    );
+
+    return result.rows;    
+}
+
+// Teacher id
 const getById = async (id) => {
 
     const query = `
         SELECT 
             g.*,
-            CONCAT(u.name, ' ', u.last_name) AS teacher            
+            c.name AS career_name,
+            CONCAT(u.name, ' ', u.last_name) AS teacher_name            
         FROM groups g
         JOIN users u
             ON g.teacher_id = u.id
+        JOIN careers c
+            ON g.career_id = c.id
         WHERE g.id = $1
     `;
 
@@ -133,5 +205,6 @@ module.exports = {
     addUserToGroup,
     changeTeacher,
     removeGroup,
-    removeStudent
+    removeStudent,
+    getStudents
 };

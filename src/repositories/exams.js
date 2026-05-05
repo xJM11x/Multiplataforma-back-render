@@ -18,6 +18,15 @@ const assignToGroup = async (examId, groupId) => {
     return result.rows[0]; 
 }
 
+const assignToStudent = async (examId, studentId) => {
+    const result = await pool.query(
+        'INSERT INTO group_exams (exam_id, user_id) VALUES ($1, $2) RETURNING *',
+        [examId, studentId]
+    )
+
+    return result.rows[0];
+}
+
 const getAll = async () => {
     const result = await pool.query(
         'SELECT * FROM exams'
@@ -76,6 +85,25 @@ const getAllForStudent = async (studentId) =>{
         [studentId]
     )
     
+    return result.rows;
+}
+
+const getByGroup = async (groupId) => {
+    const result = await pool.query(
+        `
+        SELECT
+        ge.*,
+        e.*
+        FROM group_exams ge
+
+        JOIN exams e
+            ON e.id = ge.exam_id
+        
+        WHERE group_id = $1
+        `,
+        [groupId]
+    )
+
     return result.rows;
 }
 
@@ -401,6 +429,7 @@ const checkQuestionsByAttemptId = async (attemptId) => {
 module.exports = {
     getExamById,
     assignToGroup,
+    assignToStudent,
     getAll, 
     getAllForTeacher,
     getAllForStudent,
@@ -416,5 +445,6 @@ module.exports = {
     checkQuestionsByAttemptId,
     getExamQuestion,
     updateLastAnswered, 
-    updateAttempt
+    updateAttempt,
+    getByGroup
 }

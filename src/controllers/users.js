@@ -41,8 +41,9 @@ const getAllStudents = async (req, res) => {
         page = 1,
         orderBy = "+lastname"
     } = req.query;
+    const { status, groupId, teacherId, search} = req.body || {};    
     try {
-        const students = await usersService.getAllWithRole('student', itemsPerPage, page, orderBy)        
+        const students = await usersService.getAllStudents(itemsPerPage, page, orderBy, status, groupId, teacherId, search);
         res.json(students);
     }
     catch (error) {
@@ -66,9 +67,11 @@ const getAllTeachers = async (req, res) => {
         orderBy = "+lastname"
     } = req.query;
 
+    const { status, groupId, search} = req.body || {};    
+
     try {
-        const teachers  = await usersService.getAllWithRole('teacher', itemsPerPage, page, orderBy)
-        res.json(teachers)
+        const teachers  = await usersService.getAllTeachers(itemsPerPage, page, orderBy, status, groupId, search);
+        res.json(teachers);
     }
     catch(error) {
         return res.status(400).json({ status: 400, message: error.message })
@@ -90,11 +93,13 @@ const getAllAdmins = async (req, res) => {
         itemsPerPage = 10,
         page = 1,
         orderBy = "+lastname"
-    } = req.query;    
+    } = req.query;
+
+    const { search } = req.body || {};    
     
     try {
-        const admins = await usersService.getAllWithRole('admin', itemsPerPage, page, orderBy)
-        res.json(admins)
+        const admins = await usersService.getAllAdmins(itemsPerPage, page, orderBy, search);
+        res.json(admins);
     } 
     catch(error) {
         return res.status(400).json({ status: 400, message: error.message })

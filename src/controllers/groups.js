@@ -13,12 +13,38 @@ const create = async (req, res, next) => {
 }
 
 const getAll = async (req, res) => {
+    const {        
+        itemsPerPage = 10,
+        page = 1,
+        orderBy = "+name"
+    } = req.query;
+
+    const { search } = req.body || {};
+
     try {
-        const groups = await groupsService.getAll();
+        const groups = await groupsService.getAll(itemsPerPage, page, orderBy, search);
         res.json(groups)
     }
     catch(error) {
         return res.status(400).json({ status: 400, message: error.message })
+    }
+}
+
+const getStudents = async (req, res, next) => {
+    const {        
+        itemsPerPage = 10,
+        page = 1,
+        orderBy = "+name"
+    } = req.query;
+
+    const {groupId} = req.params;
+    
+    try{
+        const students = await groupsService.getStudents(groupId,itemsPerPage, page, orderBy);
+        res.status(200).json(students);
+    }
+    catch(error){
+        next(error);
     }
 }
 
@@ -135,5 +161,6 @@ module.exports = {
   addStudentByPlate,
   removeStudent,
   changeTeacher,
-  remove
+  remove,
+  getStudents
 }

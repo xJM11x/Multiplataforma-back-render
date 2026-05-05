@@ -103,9 +103,23 @@ const assignToGroup = async ( examId, groupId ) => {
     
     const exam = await examRepositorie.getExamById(examId);
 
-    if(!exam) throw new NotFoundError('Group not found');
+    if(!exam) throw new NotFoundError('Exam not found');
 
     const result = await examRepositorie.assignToGroup(examId, groupId);                
+
+    return result;
+}
+
+const assignToStudent = async ( examId, studentId ) => {
+    const exam = await examRepositorie.getExamById(examId);
+    
+    if(!exam) throw new NotFoundError('Exam not found');
+
+    const student = await usersRepositorie.getById(studentId);
+
+    if(!student) throw new NotFoundError('Exam not found');
+
+    const result = await examRepositorie.assignToStudent(examId, studentId);
 
     return result;
 }
@@ -130,15 +144,23 @@ const getAllForStudent = async id => {
     return exams;
 }
 
+const getByGroup = async  (groupId) => {
+    const exams = await examRepositorie.getByGroup(groupId);
+
+    return exams;
+}
+
 const getQuestionsForStudent = async (attemptId, itemsPerPage, page) => {
+    const examAttempt = await examRepositorie.getExamAttempt(attemptId);
+
+    if(!examAttempt) throw new NotFoundError("ExamAttempt not found");
+
     const questions = await examRepositorie.getQuestionsForStudent(attemptId, itemsPerPage, page)
 
     return questions;
 }
 
-const answerQuestion = async (attemptId, questionId, answerId, text) => {    
-
-    
+const answerQuestion = async (attemptId, questionId, answerId, text) => {        
     const examAttempt = await examRepositorie.getExamAttempt(attemptId);
 
     if(!examAttempt) throw new NotFoundError("ExamAttempt not found");
@@ -214,6 +236,7 @@ const getExamAttempt = async (examId, studentId) => {
 module.exports = {
   generateToStudent,
   assignToGroup,
+  assignToStudent,
   createExam,
   getAll,
   getById,
@@ -225,4 +248,5 @@ module.exports = {
   answerQuestion,
   studentsByExam,
   studentsByExamAndGroup,
+  getByGroup
 }

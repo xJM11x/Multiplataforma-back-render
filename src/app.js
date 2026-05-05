@@ -8,7 +8,11 @@ const app = express();
 
 app.use(express.json()); // Hace que express pueda entender los archivos JSON que envia el cliente
 app.use(cookieParser()); // Convierte las cookies en un objeto facil de leer, como si fueran propiedades de un objeto, sino aparece solo como texto plano
-app.use(cors()); // Permite trafico/peticiones
+app.use(cors({
+    origin: 'http://localhost:5173',
+    credentials: true
+}));
+// Permite trafico/peticiones
 
 app.use('/api', routes);
 

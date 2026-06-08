@@ -36,11 +36,12 @@ const getStudents = async (req, res, next) => {
         page = 1,
         orderBy = "+name"
     } = req.query;
-
+    
+    const { search } = req.body || {};    
     const {groupId} = req.params;
     
     try{
-        const students = await groupsService.getStudents(groupId,itemsPerPage, page, orderBy);
+        const students = await groupsService.getStudents(groupId,itemsPerPage, page, orderBy, search);
         res.status(200).json(students);
     }
     catch(error){
@@ -69,16 +70,10 @@ const getById = async (req, res) => {
  * ?orderBy=+name
  */
 const getForTeacher = async (req, res) => {    
-    const {        
-        itemsPerPage = 10,
-        page = 1,
-        orderBy = "+name"
-    } = req.query;
-    
-    const { id: teacherId } = req.user;    
+    const { id: teacherId } = req.user;
 
     try {
-        const group = await groupsService.getForTeacher(teacherId,itemsPerPage, page, orderBy);
+        const group = await groupsService.getForTeacher(teacherId);
 
         res.json(group);
     }
@@ -152,6 +147,17 @@ const remove = async (req, res, next) => {
     }
 }
 
+const getGroups = async (req,res,next) => {
+    try{
+        const groups = await groupsService.getGroups();
+        res.json(groups);
+    }
+    catch(error){
+        next(error);
+    }
+}
+
+
 module.exports = {
   create,
   getAll,
@@ -162,5 +168,6 @@ module.exports = {
   removeStudent,
   changeTeacher,
   remove,
-  getStudents
+  getStudents,
+  getGroups
 }

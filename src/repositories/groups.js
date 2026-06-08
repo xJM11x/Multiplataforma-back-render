@@ -63,7 +63,7 @@ const getAll = async (itemsPerPage, page, orderBy, search) => {
     return result.rows;
 }
 
-const getStudents = async (groupId, itemsPerPage, page, orderBy) => {
+const getStudents = async (groupId, itemsPerPage, page, orderBy, search) => {
     const orderMap = {
         "lastname": "last_name ASC",
         "-lastname": "last_name DESC",
@@ -71,30 +71,42 @@ const getStudents = async (groupId, itemsPerPage, page, orderBy) => {
         "-name": "name DESC",
         "plate": "plate ASC",
         "-plate": "plate DESC"
-    };        
-
-    
-    
-    const ordered = orderMap[orderBy] || "last_name ASC";
-    
+    };     
+    const ordered = orderMap[orderBy] || "u.last_name ASC";
     const role = "student";
+    let filters = "";
+    let values = [groupId, itemsPerPage, page, role];
 
-    const query =  `SELECT 
-                        u.*
-                    FROM group_users gu
-                    JOIN users u
-                        ON gu.user_id = u.id                    
-                    WHERE gu.group_id = $1 
-                    AND gu.role = $4
-                    ORDER BY ${ordered} LIMIT $2 OFFSET ($3 - 1) * $2`;    
+    if (search) {
+        filters += `
+            AND (
+                u.name ILIKE $5 OR
+                u.last_name ILIKE $5 OR
+                u.plate ILIKE $5
+            )
+        `;
 
-    const result = await pool.query(
-        query,
-        [groupId, itemsPerPage, page, role]
-    );
+        values.push(`%${search}%`);
+    }
 
-    return result.rows;    
-}
+    const query = `
+        SELECT 
+            u.*
+        FROM group_users gu
+        JOIN users u
+            ON gu.user_id = u.id                    
+        WHERE gu.group_id = $1 
+        AND gu.role = $4
+        ${filters}
+        ORDER BY ${ordered}
+        LIMIT $2
+        OFFSET ($3 - 1) * $2
+    `;
+
+    const result = await pool.query(query, values);
+
+    return result.rows;
+};
 
 // Teacher id
 const getById = async (id) => {
@@ -103,6 +115,12 @@ const getById = async (id) => {
         SELECT 
             g.*,
             c.name AS career_name,
+            (
+                SELECT COUNT(*)
+                FROM group_users gu
+                JOIN groups g
+                    ON g.id = gu.group_id
+            ) AS total_students,
             CONCAT(u.name, ' ', u.last_name) AS teacher_name            
         FROM groups g
         JOIN users u
@@ -120,19 +138,28 @@ const getById = async (id) => {
     return result.rows[0];
 }
 
-const getByTeacher = async (teacherId, itemsPerPage, page, orderBy) => {
-    const orderMap = {        
-        "name": "name ASC",
-        "-name": "name DESC",        
-    };
-    
-    const ordered = orderMap[orderBy] || "name ASC";
-
-    const query =  `SELECT * FROM groups WHERE teacher_id = $3 ORDER BY ${ordered} LIMIT $1 OFFSET ($2 - 1) * $1`;
+const getForTeacher = async (teacherId) => {
+    const query =          
+        `SELECT
+            g.*,
+            c.name AS career,
+            (
+                SELECT COUNT(*)
+                FROM group_users gu
+                JOIN groups g
+                    ON g.id = gu.group_id
+            ) AS total_students                        
+            FROM groups g
+            LEFT JOIN users u
+                ON u.id = g.teacher_id                
+            LEFT JOIN careers c
+                ON c.id = g.career_id
+            WHERE g.teacher_id = $1           
+            ORDER BY name ASC`;
 
     const result = await pool.query(
         query,
-        [itemsPerPage, page, teacherId]
+        [teacherId]
     );
 
     return result.rows;
@@ -195,16 +222,23 @@ const removeGroup = async (id) => {
     return result.rows[0];
 }
 
+const getGroups = async () => {
+    const result = await pool.query(
+        'SELECT * FROM groups'
+    )
+    return result.rows;
+}
 
 module.exports = {
     create,
     getAll,
     getById,
-    getByTeacher,
+    getForTeacher,
     checkStudentInGroup,
     addUserToGroup,
     changeTeacher,
     removeGroup,
     removeStudent,
-    getStudents
+    getStudents,
+    getGroups
 };

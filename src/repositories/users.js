@@ -68,10 +68,24 @@ const getAllStudents = async (itemsPerPage, page, orderBy, status, groupId, teac
     let values = [];
     let paramIndex = 1;
 
-    if (status) {
-        filters += ` AND u.is_active = $${paramIndex++}`; //1
-        values.push(true);
+    
+    if(status === "true"){
+        status = true;
     }
+    else if(status === "false"){
+        status = false;
+    }
+
+    if(isBoolean(status)){
+        if(status === false){
+            filters += ` AND u.is_active IS NOT TRUE`;
+        }   
+        else{
+            filters += ` AND u.is_active = $${paramIndex++}`; //1
+            values.push(status);     
+        }      
+    }    
+
 
     if (groupId) {
         filters += ` AND g.id = $${paramIndex++}`; //2
@@ -147,15 +161,23 @@ const getAllTeachers = async (itemsPerPage, page, orderBy, status, groupId, sear
     let values = [];
     let paramIndex = 1;
 
-    if (status) {
-        filters += ` AND u.is_active = $${paramIndex++}`; //1
-        if(status === "false"){
-            values.push(false);
-        }
-        else{
-            values.push(true);
-        }        
+    if(status === "true"){
+        status = true;
     }
+    else if(status === "false"){
+        status = false;
+    }
+
+    if(isBoolean(status)){
+        if(status === false){
+            filters += ` AND u.is_active IS NOT TRUE`;
+        }   
+        else{
+            filters += ` AND u.is_active = $${paramIndex++}`; //1
+            values.push(status);     
+        }      
+    }    
+
 
     if (groupId) {
         filters += ` AND g.id = $${paramIndex++}`; //2
@@ -304,6 +326,30 @@ const update = async (id, data) => {
 }
 
 
+const getAllByRole = async (role) => {    
+
+    let result
+    if(role === "all"){
+        result = await pool.query(
+            `SELECT * FROM users 
+                WHERE role IN ('teacher', 'admin')                
+                AND is_active = true`        
+        )
+    }
+    else{        
+        result = await pool.query(
+            'SELECT * FROM users WHERE role = $1 AND is_active = true',
+            [role]
+        )       
+    }
+
+ 
+    return result.rows;
+}
+
+const isBoolean = (variable) => typeof variable === "boolean";
+
+
 module.exports = {
   create,  
   getById,
@@ -313,5 +359,6 @@ module.exports = {
   disableUser,
   getAllStudents,
   getAllTeachers,
-  getAllAdmins
+  getAllAdmins,
+  getAllByRole
 }

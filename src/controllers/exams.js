@@ -137,9 +137,12 @@ const studentsByExam = async (req, res, next) => {
       page = 1,
       orderBy = "last_name"
   } = req.query;
+
+  const { completed, search } = req.body || {};    
+
   const { id:examId } = req.params;
   try {
-    const exams = await examsService.studentsByExam(examId, itemsPerPage, page, orderBy);
+    const exams = await examsService.studentsByExam( examId, itemsPerPage, page, orderBy, completed, search );
     
     return res.status(200).json(exams);
   }

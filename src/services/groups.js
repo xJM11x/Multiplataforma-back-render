@@ -28,8 +28,8 @@ const getAll = async (itemsPerPage, page, orderBy, search) => {
     return await groupsRepositorie.getAll(itemsPerPage, page, orderBy, search);
 }
 
-const getStudents = async (groupId, itemsPerPage, page, orderBy) => {
-    return await groupsRepositorie.getStudents(groupId, itemsPerPage, page, orderBy);
+const getStudents = async (groupId, itemsPerPage, page, orderBy, search) => {
+    return await groupsRepositorie.getStudents(groupId, itemsPerPage, page, orderBy, search);
 }
 
 
@@ -42,14 +42,14 @@ const getById = async (id) => {
     return groupFound;
 }
 
-const getForTeacher = async (teacherId, itemsPerPage, page, orderBy) => {
+const getForTeacher = async (teacherId) => {
     const teacher = await usersRepositorie.getById(teacherId);
 
     if (!teacher){
         throw new NotFoundError('Teacher not found!');
     }
 
-    return await groupsRepositorie.getByTeacher(teacherId, itemsPerPage, page, orderBy)
+    return await groupsRepositorie.getForTeacher(teacherId)
 }
 
 const addStudent = async (groupId,studentId) => {
@@ -164,6 +164,16 @@ const remove = async (id) => {
     return await deleted;
 }
 
+const getGroups = async () => {
+    const groups = groupsRepositorie.getGroups();
+
+    if(!groups){
+        throw new NotFoundError('Groups not found!');
+    }
+    
+    return await groups;
+}
+
 module.exports= {
     create,
     getAll,
@@ -174,7 +184,8 @@ module.exports= {
     removeStudent,
     changeTeacher,
     remove,
-    getStudents
+    getStudents,
+    getGroups
 }
 
 

@@ -69,7 +69,7 @@ router.get('/exams/teacher',
 )
 
 // Obtener informacion de los examenes de los estudiantes estudiantes por id
-router.get('/data/students/:id',
+router.post('/data/students/:id',
   checkUserToken,
   checkHasTeacherPrivileges,
   examsController.studentsByExam

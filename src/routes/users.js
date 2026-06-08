@@ -16,26 +16,34 @@ router.post('/create',
     usersController.create
 )
 
-router.get('/students', 
+router.post('/students', 
     checkUserToken,
     checkHasTeacherPrivileges,
     usersController.getAllStudents
 )
 
-router.get('/teachers',
+router.post('/teachers',
     checkUserToken,
     checkHasAdminPrivileges,
     usersController.getAllTeachers
 )
 
-router.get('/admins', 
+router.post('/admins', 
     checkUserToken,
     checkHasAdminPrivileges,
     usersController.getAllAdmins
 )
 
 router.get('/:id',
+    checkUserToken,
+    checkHasTeacherPrivileges,
     usersController.getById
+)
+
+router.get('/role/:role',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    usersController.getAllByRole
 )
 
 router.get('/plate/:plate',

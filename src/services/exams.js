@@ -205,8 +205,8 @@ const finish = async (attemptId) => {
     return await result;
 }
 
-const studentsByExam = async (examId, itemsPerPage, page, orderBy) => {
-    const students = await examRepositorie.getStudentsByExam(examId, itemsPerPage, page, orderBy);    
+const studentsByExam = async (examId, itemsPerPage, page, orderBy, completed, search ) => {
+    const students = await examRepositorie.getStudentsByExam(examId, itemsPerPage, page, orderBy, completed, search);    
 
     return students;
 }

@@ -30,11 +30,6 @@ const getAllTeachers = async (itemsPerPage, page, orderBy, status, groupId, sear
 const getAllAdmins = async (itemsPerPage, page, orderBy, search) => {
     return await usersRepositorie.getAllAdmins(itemsPerPage, page, orderBy, search);
 }
-/*
-const getAllWithRole = async (role, itemsPerPage, page, orderBy) => {
-    return await usersRepositorie.getAllWithRole(role, itemsPerPage, page, orderBy);
-}
-*/
 
 const getById = async id => {
     return await usersRepositorie.getById(id);
@@ -52,6 +47,13 @@ const disableUser = async id => {
     return await usersRepositorie.disableUser(id);
 }
 
+const getAllByRole = async role => {
+    if(role !== "teacher" && role !== "admin" && role !== "all"){    
+        throw new BadRequestError('Role not permited');    
+    }
+    return await usersRepositorie.getAllByRole(role);
+}
+
 module.exports = {
   create,  
   getById,
@@ -60,5 +62,6 @@ module.exports = {
   disableUser,
   getAllTeachers,
   getAllAdmins,
-  getAllStudents
+  getAllStudents,
+  getAllByRole
 }

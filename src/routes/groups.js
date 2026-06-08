@@ -21,7 +21,7 @@ router.get('/',
     groupsController.getAll
 )
 
-router.get('/students/:groupId', 
+router.post('/students/:groupId', 
     checkUserToken,
     checkHasTeacherPrivileges,
     groupsController.getStudents
@@ -67,6 +67,12 @@ router.delete('/:groupId/students/:studentId',
     checkUserToken,
     checkHasAdminPrivileges,
     groupsController.removeStudent
+)
+
+router.get('/all/groups',
+    checkUserToken,
+    checkHasAdminPrivileges,
+    groupsController.getGroups
 )
 
 module.exports = router;

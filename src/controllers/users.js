@@ -41,6 +41,7 @@ const getAllStudents = async (req, res) => {
         page = 1,
         orderBy = "+lastname"
     } = req.query;
+    
     const { status, groupId, teacherId, search} = req.body || {};    
     try {
         const students = await usersService.getAllStudents(itemsPerPage, page, orderBy, status, groupId, teacherId, search);
@@ -64,7 +65,7 @@ const getAllTeachers = async (req, res) => {
     const {        
         itemsPerPage = 10,
         page = 1,
-        orderBy = "+lastname"
+        orderBy = "lastname"
     } = req.query;
 
     const { status, groupId, search} = req.body || {};    
@@ -92,7 +93,7 @@ const getAllAdmins = async (req, res) => {
     const {        
         itemsPerPage = 10,
         page = 1,
-        orderBy = "+lastname"
+        orderBy = "lastname"
     } = req.query;
 
     const { search } = req.body || {};    
@@ -166,6 +167,21 @@ const updateUser = async (req, res) => {
     }
 }
 
+
+const getAllByRole = async (req, res) => {
+    const { role } = req.params;
+    
+    try {
+        const users = await usersService.getAllByRole(role);
+
+        res.json(users);
+    }
+    catch (error) {
+        return res.status(400).json({ status: 400, message: error.message })
+    }
+}
+
+
 module.exports = {
     create,
     getAllStudents,
@@ -174,5 +190,6 @@ module.exports = {
     getById,
     getByPlate,
     disableUser,
-    updateUser
+    updateUser,
+    getAllByRole
 }

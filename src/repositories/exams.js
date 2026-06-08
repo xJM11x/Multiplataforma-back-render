@@ -341,7 +341,7 @@ const updateAttempt = async (result, attemptId) => {
 };
 
 
-const getStudentsByExam = async (examId, itemsPerPage, page, orderBy) => {
+const getStudentsByExam = async ( examId, itemsPerPage, page, orderBy, completed, search ) => {
     
     const orderMap = {
         "lastname": "last_name ASC",
@@ -355,6 +355,45 @@ const getStudentsByExam = async (examId, itemsPerPage, page, orderBy) => {
     };        
 
     const ordered = orderMap[orderBy] || "last_name ASC";
+
+    let filters = "";
+    let values = [];
+    let paramIndex = 1;
+
+    if (search) {
+        filters += `
+            AND (
+                name ILIKE $${paramIndex} OR
+                last_name ILIKE $${paramIndex} OR
+                plate ILIKE $${paramIndex}
+            )
+        `;
+        
+        values.push(`%${search}%`); // Al tener porcentajes a los 2 lados hace que no tenga que ser igual y busca que pueda estar entre el valor buscado juan = juan lopez
+        paramIndex++;
+    }         
+
+    if(completed === "true"){
+        completed = true;
+    }
+    else if(completed === "false"){
+        completed = false;
+    }
+
+
+    if(isBoolean(completed)){
+        if(completed === false){
+            filters += ` AND ea.is_completed IS NOT TRUE`;
+        }   
+        else{
+            filters += ` AND ea.is_completed = $${paramIndex++}`; //1
+            values.push(completed);     
+        }      
+    }    
+
+    values.push(examId);
+    values.push(itemsPerPage);
+    values.push(page);
 
     const query = `
         SELECT 
@@ -380,15 +419,16 @@ const getStudentsByExam = async (examId, itemsPerPage, page, orderBy) => {
             ON ea.exam_id = ge.exam_id
             AND ea.student_id = u.id
 
-        WHERE ge.exam_id = $1
+        WHERE ge.exam_id = $${paramIndex++}
+        ${filters}
 
         ORDER BY ${ordered}
 
-        LIMIT $2 OFFSET ($3 - 1) * $2`
+        LIMIT $${paramIndex++} OFFSET ($${paramIndex} - 1) * $${paramIndex - 1}`
     
     const result = await pool.query(
         query,
-        [examId, itemsPerPage, page]
+        values
     )
 
     return result.rows;
@@ -425,6 +465,8 @@ const checkQuestionsByAttemptId = async (attemptId) => {
 
     return result.rowCount;
 }
+
+const isBoolean = (variable) => typeof variable === "boolean";
 
 module.exports = {
     getExamById,

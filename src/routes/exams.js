@@ -4,18 +4,27 @@ const { checkHasTeacherPrivileges, checkUserToken } = require("../middlewares")
 
 const router = Router()
 
+/**
+ * Crear examen
+ */
 router.post('/create',
     checkUserToken,
     checkHasTeacherPrivileges,
     examsController.createExam
 )
 
+/**
+ * Asignar examen a un grupo
+ */
 router.post('/groups',
   checkUserToken,
   checkHasTeacherPrivileges,
   examsController.assignExamToGroup
 )
 
+/**
+ * Asignar examen a un estudiante
+ */
 router.post('/student',
   checkUserToken,
   checkHasTeacherPrivileges,
@@ -31,13 +40,21 @@ router.post('/student',
 
   Todos los examenes del alumno, que tiene asignados 
 */ 
+/**
+ * Obtener los examen de un alumno
+ */
 router.get('/exams/student', 
   checkUserToken,
   examsController.getAllForStudent
 )
 
+router.get('/exams/student/completed',
+  checkUserToken,
+  examsController.getCompletedExams
+);
+
 // Generan las preguntas al estudiante
-router.post('/exam/student/:examId',
+router.post('/exam/student/:groupExamId',
   checkUserToken,
   examsController.generateToStudent
 )

@@ -1,11 +1,11 @@
 const { examsService } = require("../services")
 
 const generateToStudent = async (req,res,next) => {
-  const { examId } = req.params;
+  const { groupExamId } = req.params;
   const { id:studentId } = req.user;
   
   try {
-      const exam = await examsService.generateToStudent( studentId, examId);
+      const exam = await examsService.generateToStudent( studentId, groupExamId);
 
       return res.status(201).json(exam);
   } 
@@ -99,6 +99,18 @@ const getAllForStudent = async (req, res, next) => {
         next(error);
     }
 }
+
+const getCompletedExams = async (req, res, next) => {
+    const { id } = req.user;
+    try{
+        const exams = await examsService.getCompletedExams(id);
+        return res.status(200).json(exams);
+    }
+    catch(error){
+        next(error);
+    }
+}
+
 
 const getQuestionsForStudent = async (req, res, next) => {
   const {        
@@ -207,5 +219,6 @@ module.exports = {
   studentsByExam,  
   getExamAttempt,
   answerQuestion,
-  getByGroup
+  getByGroup,
+  getCompletedExams
 }

@@ -61,20 +61,66 @@ const getAllForStudent = async (studentId) =>{
             ea.last_answered,
             u.name AS teacher_name
 
-            FROM exams e
-
-            JOIN group_exams ge
-                ON ge.exam_id = e.id
+            FROM group_exams ge                
+            
+            JOIN exams e
+                ON e.id = ge.exam_id
 
             JOIN users u
-                ON u.id = e.teacher_id
-
-            LEFT JOIN group_users gu
-                ON gu.group_id = ge.group_id
+                ON u.id = e.teacher_id            
 
             LEFT JOIN groups g
                 ON g.id = ge.group_id
-        
+
+            LEFT JOIN group_users gu
+                ON gu.group_id = ge.group_id        
+
+            LEFT JOIN LATERAL (
+                SELECT *
+                FROM exam_attempts ea
+                WHERE ea.group_exam_id = ge.id
+                AND ea.student_id = $1                
+                ORDER BY ea.id DESC
+                LIMIT 1
+            ) ea ON true               
+
+            WHERE (gu.user_id = $1
+            OR ge.user_id = $1)
+            AND ea.is_completed IS NOT TRUE
+            ;
+        `,
+        [studentId]
+    )
+    
+    return result.rows;
+}
+
+const getCompletedExams = async (studentId) => {
+    const result = await pool.query(
+        `SELECT DISTINCT ON (ge.id)
+            e.*,
+            ge.id as group_exam_id,
+            g.name as group_name,
+            ea.id AS attempt_id,
+            ea.score,
+            ea.is_completed,
+            ea.last_answered,
+            u.name AS teacher_name
+
+            FROM group_exams ge                
+            
+            JOIN exams e
+                ON e.id = ge.exam_id
+
+            JOIN users u
+                ON u.id = e.teacher_id            
+
+            LEFT JOIN groups g
+                ON g.id = ge.group_id
+
+            LEFT JOIN group_users gu
+                ON gu.group_id = ge.group_id                
+
             LEFT JOIN LATERAL (
                 SELECT *
                 FROM exam_attempts ea
@@ -84,12 +130,13 @@ const getAllForStudent = async (studentId) =>{
                 LIMIT 1
             ) ea ON true               
 
-            WHERE gu.user_id = $1
-            OR ge.user_id = $1;
+            WHERE (gu.user_id = $1
+            OR ge.user_id = $1)
+            AND ea.is_completed = TRUE;
         `,
         [studentId]
     )
-    
+
     return result.rows;
 }
 
@@ -301,10 +348,11 @@ const getExamAttempt = async (attemptId) => {
     }
 }
 
-const getExamAttemptForStudent = async (examId, studentId) => {    
+
+const getExamAttemptForStudent = async (groupExamId, studentId) => {    
     const result = await pool.query(
         'SELECT * FROM exam_attempts WHERE group_exam_id = $1 AND student_id = $2 ORDER BY id DESC LIMIT 1',
-        [examId,studentId]
+        [groupExamId,studentId]
     );
 
     if(result.rowCount === 0){
@@ -538,5 +586,6 @@ module.exports = {
     getExamQuestion,
     updateLastAnswered, 
     updateAttempt,
-    getByGroup
+    getByGroup,
+    getCompletedExams
 }

@@ -28,15 +28,15 @@ const createExam = async ( sections, title, language, teacherId, timeLimit ) => 
     return exam;
 }          
 
-const generateToStudent = async ( studentId, examId ) => {
+const generateToStudent = async ( studentId, groupExamId ) => {
 
-    const exam = await examRepositorie.searchExamByStudentAndExam(studentId, examId);
+    const exam = await examRepositorie.searchExamByStudentAndExam(studentId, groupExamId);
     
     if(!exam){
         throw new NotFoundError("Exam not found!");
     }
     
-    let examAttempt = await examRepositorie.getExamAttemptForStudent(examId, studentId);            
+    let examAttempt = await examRepositorie.getExamAttemptForStudent(groupExamId, studentId);            
 
     if(examAttempt) {
         if(examAttempt.is_completed){
@@ -49,7 +49,7 @@ const generateToStudent = async ( studentId, examId ) => {
         }        
     }
     else{        
-        examAttempt = await examRepositorie.createAttempt(examId, studentId, exam.time_limit);
+        examAttempt = await examRepositorie.createAttempt(groupExamId, studentId, exam.time_limit);
     }
     
     if(!examAttempt){
@@ -149,6 +149,12 @@ const getAllForStudent = async id => {
     return exams;
 }
 
+const getCompletedExams = async id => {
+    const exams = await examRepositorie.getCompletedExams(id);
+    
+    return exams;
+}
+
 const getByGroup = async  (groupId) => {
     const exams = await examRepositorie.getByGroup(groupId);
 
@@ -175,7 +181,16 @@ const answerQuestion = async (attemptId, questionId, answerId, text) => {
 
     if(!examAttempt) throw new NotFoundError("ExamAttempt not found");
 
-    let answer;
+    const now = new Date();
+    const finishLimit = new Date(attempt.finish_limit);
+
+    if (now >= finishLimit) {
+        console.log("El examen expiró");
+    } else {
+        console.log("El examen sigue disponible");
+    }
+
+    let answer;    
 
     if(examAttempt.last_answered + 1 == examAttempt.totalQuestions){
         answer = await finish(attemptId);
@@ -265,5 +280,6 @@ module.exports = {
   answerQuestion,
   studentsByExam,
   studentsByExamAndGroup,
-  getByGroup
+  getByGroup,
+  getCompletedExams
 }

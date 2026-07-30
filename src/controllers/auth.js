@@ -14,11 +14,11 @@ const login = async (req, res, next) => {
         }).status(200).json({
             plate: credentials.plate,
             name: credentials.name,
-            lastName: credentials.last_name,
+            lastName: credentials.lastName,
             email: credentials.email,
             role: credentials.role,
-            enLevel: credentials.en_level,
-            frLevel: credentials.fr_level
+            enLevel: credentials.enLevel,
+            frLevel: credentials.frLevel
         })
     }catch (error){
         next(error)

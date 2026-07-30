@@ -36,7 +36,7 @@ router.get('/exams/student',
   examsController.getAllForStudent
 )
 
-// Asignan las preguntas al estudiante
+// Generan las preguntas al estudiante
 router.post('/exam/student/:examId',
   checkUserToken,
   examsController.generateToStudent

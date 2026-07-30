@@ -1,6 +1,7 @@
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
+const path = require('path');
 const routes = require('./routes/index.js');
 const app = express();
 
@@ -15,6 +16,8 @@ app.use(cors({
 // Permite trafico/peticiones
 
 app.use('/api', routes);
+
+app.use('/audio', express.static(path.join(__dirname, 'audios')));
 
 app.use((err, req, res, next) => {
 

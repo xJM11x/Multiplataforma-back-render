@@ -34,9 +34,11 @@ router.post('/admins',
     usersController.getAllAdmins
 )
 
-router.get('/:id',
+
+// Obtener usuario por id
+router.get('/:id',  
     checkUserToken,
-    checkHasTeacherPrivileges,
+    checkHasTeacherPrivileges,  
     usersController.getById
 )
 

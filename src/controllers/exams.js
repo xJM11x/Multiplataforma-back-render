@@ -41,11 +41,11 @@ const assignToStudent = async (req, res, next) => {
 }
 
 const createExam = async (req, res, next) => {
-    const { sections, title, language } = req.body
+    const { sections, title, language, timeLimit } = req.body
     const { id: teacherId } = req.user
 
     try {
-        const exam = await examsService.createExam( sections, title, language, teacherId);
+        const exam = await examsService.createExam( sections, title, language, teacherId, timeLimit);
         return res.status(201).json(exam);
     }
     catch (error) {
@@ -104,12 +104,13 @@ const getQuestionsForStudent = async (req, res, next) => {
   const {        
       itemsPerPage = 10,
       page = 1,
+      lastAnswered = false
   } = req.query;
   const { attemptId } = req.params;
   const { id:studentId } = req.user;
   
   try {
-    const exam = await examsService.getQuestionsForStudent(attemptId, itemsPerPage, page);
+    const exam = await examsService.getQuestionsForStudent(attemptId, itemsPerPage, page, lastAnswered);
 
     return res.status(200).json(exam);
   } 
@@ -180,11 +181,11 @@ const getExamAttempt = async (req, res, next) => {
 }
 
 const answerQuestion = async (req, res, next) => {
-  const {attemptId, questionId, answerId, text} = req.body;
-    
+  const {attemptId, questionId, answerId, text} = req.body;  
+
   try{
-    const examAttempt = await examsService.answerQuestion(attemptId, questionId, answerId, text);
-    
+    const examAttempt = await examsService.answerQuestion(attemptId, questionId, answerId, text);      
+
     return res.status(200).json(examAttempt);
   }
   catch (error) {

@@ -36,8 +36,8 @@ const generateToStudent = async ( studentId, groupExamId ) => {
         throw new NotFoundError("Exam not found!");
     }
     
-    let examAttempt = await examRepositorie.getExamAttemptForStudent(groupExamId, studentId);            
-
+    let examAttempt = await examRepositorie.getExamAttemptForStudent(groupExamId, studentId);          
+    
     if(examAttempt) {
         if(examAttempt.is_completed){
             return examAttempt;
@@ -172,24 +172,26 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, page, lastAnswere
     }    
 
     const questions = await examRepositorie.getQuestionsForStudent(attemptId, itemsPerPage, page, lastQuestion);
+    const data = {
+        ...questions,
+        finishLimit: examAttempt?.finish_limit
+    }
 
-    return questions;
+    return data;
 }
 
-const answerQuestion = async (attemptId, questionId, answerId, text) => {        
-    const examAttempt = await examRepositorie.getExamAttempt(attemptId);    
+const answerQuestion = async (attemptId, questionId, answerId, text) => {            
+    const examAttempt = await examRepositorie.getExamAttempt(attemptId);        
 
     if(!examAttempt) throw new NotFoundError("ExamAttempt not found");
 
     const now = new Date();
-    const finishLimit = new Date(attempt.finish_limit);
+    const finishLimit = new Date(examAttempt.finish_limit);    
 
     if (now >= finishLimit) {
-        console.log("El examen expiró");
-    } else {
-        console.log("El examen sigue disponible");
+        throw new BadRequestError("Time´s up")        
     }
-
+        
     let answer;    
 
     if(examAttempt.last_answered + 1 == examAttempt.totalQuestions){

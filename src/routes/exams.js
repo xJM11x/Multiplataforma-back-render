@@ -16,7 +16,7 @@ router.post('/create',
 /**
  * Asignar examen a un grupo
  */
-router.post('/groups',
+router.post('/assign/groups',
   checkUserToken,
   checkHasTeacherPrivileges,
   examsController.assignExamToGroup
@@ -25,7 +25,7 @@ router.post('/groups',
 /**
  * Asignar examen a un estudiante
  */
-router.post('/student',
+router.post('/assign/student',
   checkUserToken,
   checkHasTeacherPrivileges,
   examsController.assignToStudent
@@ -98,12 +98,6 @@ router.get('/data/group/:groupId',
   checkUserToken,
   checkHasTeacherPrivileges,
   examsController.getByGroup
-)
-
-// Checa esta, esta bien mal hecha (TODOOOO)
-router.put('/finish/:attemptId',
-  checkUserToken,
-  examsController.finish
 )
 
 // Resolver pregunta

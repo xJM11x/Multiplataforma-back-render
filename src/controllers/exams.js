@@ -15,10 +15,10 @@ const generateToStudent = async (req,res,next) => {
 }
 
 const assignExamToGroup = async (req, res, next) => {
-  const { examId, groupId } = req.body    
+  const { examId, groupId, availableUntil } = req.body    
 
   try {
-    const exam = await examsService.assignToGroup(examId, groupId);
+    const exam = await examsService.assignToGroup(examId, groupId, availableUntil);
 
     return res.status(201).json(exam);
   } 
@@ -28,10 +28,10 @@ const assignExamToGroup = async (req, res, next) => {
 }
 
 const assignToStudent = async (req, res, next) => {
-  const { examId, studentId } = req.body;
+  const { examId, studentId, availableUntil } = req.body;
   
   try{
-    const exam = await examsService.assignToStudent(examId,  studentId);
+    const exam = await examsService.assignToStudent(examId,  studentId, availableUntil);
     
     return res.status(201).json(exam);
   }
@@ -122,7 +122,7 @@ const getQuestionsForStudent = async (req, res, next) => {
   const { id:studentId } = req.user;
   
   try {
-    const exam = await examsService.getQuestionsForStudent(attemptId, itemsPerPage, page, lastAnswered);
+    const exam = await examsService.getQuestionsForStudent(studentId, attemptId, itemsPerPage, page, lastAnswered);
 
     return res.status(200).json(exam);
   } 
@@ -193,10 +193,11 @@ const getExamAttempt = async (req, res, next) => {
 }
 
 const answerQuestion = async (req, res, next) => {
-  const {attemptId, questionId, answerId, text} = req.body;  
+  const {attemptId, questionId, answerId, text} = req.body;
+  const { id:studentId } = req.user;
 
   try{
-    const examAttempt = await examsService.answerQuestion(attemptId, questionId, answerId, text);      
+    const examAttempt = await examsService.answerQuestion( studentId, attemptId, questionId, answerId, text);      
 
     return res.status(200).json(examAttempt);
   }

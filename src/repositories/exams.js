@@ -9,19 +9,21 @@ const getExamById = async (examId) => {
     return result.rows[0];
 }
 
-const assignToGroup = async (examId, groupId) => {
+const assignToGroup = async (examId, groupId, availableUntil) => {
+    console.log(availableUntil)
     const result = await pool.query(
-        'INSERT INTO group_exams (exam_id, group_id) VALUES ($1, $2) RETURNING *',
-        [examId, groupId]
+        'INSERT INTO group_exams (exam_id, group_id, available_until) VALUES ($1, $2) RETURNING *',
+        [examId, groupId, availableUntil]
     );
 
     return result.rows[0]; 
 }
 
-const assignToStudent = async (examId, studentId) => {
+const assignToStudent = async (examId, studentId, availableUntil) => {
+    console.log(availableUntil)
     const result = await pool.query(
-        'INSERT INTO group_exams (exam_id, user_id) VALUES ($1, $2) RETURNING *',
-        [examId, studentId]
+        'INSERT INTO group_exams (exam_id, user_id, available_until) VALUES ($1, $2, $3) RETURNING *',
+        [examId, studentId, availableUntil]
     )
 
     return result.rows[0];
@@ -159,7 +161,7 @@ const getByGroup = async (groupId) => {
     return result.rows;
 }
 
-const searchExamByStudentAndExam = async (studentId, examId) =>{
+const searchExamByStudentAndExam = async (studentId, groupExamId) =>{
     const result = await pool.query(
         `SELECT            
             DISTINCT 
@@ -180,7 +182,7 @@ const searchExamByStudentAndExam = async (studentId, examId) =>{
             OR ge.user_id = $1)
             AND e.id = ge.exam_id;
         `,
-        [studentId, examId]
+        [studentId, groupExamId]
     )
     
     return result.rows[0];
@@ -328,12 +330,12 @@ const updateLastAnswered = async (sortOrder,attemptId) => {
     );        
 }
 
-const getExamAttempt = async (attemptId) => {
+const getExamAttempt = async (attemptId, studentId) => {
     const result = await pool.query(
-        'SELECT * FROM exam_attempts WHERE id = $1',
-        [attemptId]
+        'SELECT * FROM exam_attempts WHERE id = $1 AND student_id = $2',
+        [attemptId, studentId]
     );
-
+    
     const totalQuestionsResult = await pool.query(
         `
         SELECT COUNT(*)::int AS total_questions
@@ -348,7 +350,20 @@ const getExamAttempt = async (attemptId) => {
     }
 }
 
+const getExamGroup = async (groupExamId) => {    
+    const result =  await pool.query(`
+            SELECT * FROM group_exams WHERE id = $1 LIMIT 1
+        `, [groupExamId]);
 
+    return result.rows[0];
+}
+
+/**
+ * Se obtiene mediante el groupExamId
+ * @param {*} groupExamId 
+ * @param {*} studentId 
+ * @returns 
+ */
 const getExamAttemptForStudent = async (groupExamId, studentId) => {    
     const result = await pool.query(
         'SELECT * FROM exam_attempts WHERE group_exam_id = $1 AND student_id = $2 ORDER BY id DESC LIMIT 1',
@@ -401,7 +416,7 @@ const qualifyExam = async (attemptId) => {
 
 
 // Espera el resultado de la calificacion de los examenes
-const updateAttempt = async (result, attemptId) => {    
+const updateAttempt = async (result, attemptId, totalQuestions) => {    
     const sectionScores = {};
     let totalScore = 0;
 
@@ -416,11 +431,12 @@ const updateAttempt = async (result, attemptId) => {
         SET 
             score = $2,
             section_scores = $3,
+            last_answered = $4,
             is_completed = true,
             finished_at = NOW()
         WHERE id = $1
         `,
-        [attemptId, totalScore, sectionScores]
+        [attemptId, totalScore, sectionScores, totalQuestions]
     );
 
     return { totalScore, sectionScores };
@@ -587,5 +603,6 @@ module.exports = {
     updateLastAnswered, 
     updateAttempt,
     getByGroup,
-    getCompletedExams
+    getCompletedExams,
+    getExamGroup
 }

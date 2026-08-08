@@ -190,9 +190,10 @@ const answerQuestion = async (studentId, attemptId, questionId, answerId, text) 
 
     const finishLimit = new Date(examAttempt?.finish_limit);
 
-    console.log(examGroup.availableUntil);
+    console.log(examGroup.available_until);
 
-    if(examGroup?.availableUntil){
+    if(examGroup?.available_until){
+        console.log(now);
         let availableUntil = new Date(examGroup.available_until);
         if ( now >= availableUntil ) {
             answer = await finish(examAttempt);

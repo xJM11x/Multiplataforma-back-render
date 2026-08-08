@@ -197,7 +197,7 @@ const searchExamByStudentAndExam = async (studentId, groupExamId) =>{
  * @param {*} lastAnswered 
  * @returns 
  */
-const getQuestionsForStudent = async (attemptId, itemsPerPage, page, lastAnswered = 0) => {    
+const getQuestionsForStudent = async (attemptId, itemsPerPage, page, lastAnswered = 0) => {
     const result = await pool.query(
         `
         SELECT
@@ -210,10 +210,16 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, page, lastAnswere
             q.question,
             q.language,
             q.section,
-            q.audio_url,
             q.reading,
             q.type,
 
+            json_build_object(
+                'id', r.id,
+                'title', r.title,
+                'url', r.url,
+                'type', r.type
+            ) AS resource,
+             
             json_agg(
                 json_build_object(
                     'option_id', qo.id,
@@ -227,6 +233,9 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, page, lastAnswere
 
         JOIN questions q
             ON q.id = eq.question_id
+
+        LEFT JOIN resources r
+            ON r.id = q.resource_id
 
         JOIN question_options qo
             ON qo.question_id = q.id
@@ -251,9 +260,12 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, page, lastAnswere
             q.question,
             q.language,
             q.section,
-            q.audio_url,
             q.reading,
-            q.type
+            q.type,
+            r.id,
+            r.title,
+            r.url,
+            r.type
 
         ORDER BY eq.sort_order;
         `,
@@ -267,13 +279,13 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, page, lastAnswere
         WHERE attempt_id = $1;
         `,
         [attemptId]
-    )
+    );
 
     return {
         data: result.rows,
         totalItems: totalQuestionsResult.rows[0].total_questions
     };
-}
+};
 
 const answerQuestion = async (attemptId, questionId, answerId, text) => {
 

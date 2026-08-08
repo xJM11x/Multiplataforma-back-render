@@ -5,6 +5,7 @@ const auth = require('./auth');
 const groups = require('./groups');
 const career = require('./career');
 const exams = require('./exams');
+const resources = require('./resources');
 
 const router = Router();
 
@@ -13,13 +14,15 @@ router.use("/auth", auth);
 router.use("/groups", groups);
 router.use("/career", career);
 router.use("/exams", exams);
+router.use("/resources", resources);
 
 const routes = {
     "/users": users,
     "/auth": auth,
     "/career": career,
     "/groups": groups, 
-    "/exams": exams   
+    "/exams": exams,
+    "/resources": resources   
 }
 
 Object.entries(routes).forEach(([path, handler]) => {

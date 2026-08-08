@@ -14,19 +14,21 @@ const getQuestionsBySection = async (section, language, limit) => {
 /** 
 * Obtiene preguntas aleatorias ordenadas por sets de forma aleatoria
 */
+
+// CAMBIE SET POR RESOURCE_ID
 const getQuestionsBySectionAndSet = async (section, language, limit) => {
     const result = await pool.query(
         `SELECT *
         FROM questions q
         JOIN (
-            SELECT set, RANDOM() AS set_rand
+            SELECT resource_id, RANDOM() AS resource_id_rand
             FROM questions
-            WHERE set IS NOT NULL
+            WHERE resource_id IS NOT NULL
             AND section = $1
             AND language = $2
-            GROUP BY set
-        ) r USING (set)
-        ORDER BY r.set_rand, RANDOM()
+            GROUP BY resource_id
+        ) r USING (resource_id)
+        ORDER BY r.resource_id_rand, RANDOM()
         LIMIT $3
         `,
         [section, language, limit]

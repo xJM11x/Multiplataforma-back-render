@@ -2,10 +2,10 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const { BadRequestError } = require('../utils/errors');
 const { JWT_SECRET, JWT_REFRESH_SECRET } = require('../config');
-const { usersRepositorie } = require('../repositories');
+const { usersRepository } = require('../Repositories');
 
 const login = async (email,password) => {        
-    const user = await usersRepositorie.getByEmail(email);
+    const user = await usersRepository.getByEmail(email);
         
     if (!user){        
         throw new BadRequestError("Invalid email or password");        

@@ -1,16 +1,16 @@
-const { careerRepositorie } = require("../repositories");
+const { careerRepository } = require("../Repositories");
 const { NotFoundError } = require("../utils/errors");
 
 const add = async (name) => {
-    return await careerRepositorie.add(name);
+    return await careerRepository.add(name);
 }
 
 const getAll = async () => {
-    return await careerRepositorie.getAll();
+    return await careerRepository.getAll();
 }
 
 const remove = async (id) => {
-    const removed = await careerRepositorie.remove(id);
+    const removed = await careerRepository.remove(id);
 
     if (!removed){
         throw new NotFoundError('Career not found!');

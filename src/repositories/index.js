@@ -1,15 +1,15 @@
-const usersRepositorie = require('./users');
-const groupsRepositorie = require("./groups");
-const careerRepositorie = require('./career');
-const questionsRepositorie = require('./questions');
-const examRepositorie = require('./exams');
-const resourcesRepositorie = require('./resources');
+const usersRepository = require('./users');
+const groupsRepository = require("./groups");
+const careerRepository = require('./career');
+const questionsRepository = require('./questions');
+const examRepository = require('./exams');
+const resourcesRepository = require('./resources');
 
 module.exports = {
-    usersRepositorie,
-    groupsRepositorie,
-    careerRepositorie,
-    examRepositorie,
-    questionsRepositorie,
-    resourcesRepositorie
+    usersRepository,
+    groupsRepository,
+    careerRepository,
+    examRepository,
+    questionsRepository,
+    resourcesRepository
 }

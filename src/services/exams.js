@@ -1,4 +1,4 @@
-const { questionsRepositorie, examRepositorie, groupsRepositorie, usersRepositorie } = require("../repositories");
+const { questionsRepository, examRepository, groupsRepository, usersRepository } = require("../Repositories");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
 /**
@@ -11,7 +11,7 @@ const { NotFoundError, BadRequestError } = require("../utils/errors");
  */
 const createExam = async ( sections, title, language, teacherId, timeLimit ) => {    
     
-    const teacher = await usersRepositorie.getById(teacherId);
+    const teacher = await usersRepository.getById(teacherId);
 
     if(!teacher){
         throw new NotFoundError("Teacher not found!");
@@ -21,33 +21,33 @@ const createExam = async ( sections, title, language, teacherId, timeLimit ) => 
         throw new BadRequestError("Not enought data!");
     }
 
-    const exam = examRepositorie.createExam(sections, title, language, teacherId, timeLimit);
+    const exam = examRepository.createExam(sections, title, language, teacherId, timeLimit);
 
     return exam;
 }          
 
 const generateToStudent = async ( studentId, groupExamId ) => {
 
-    const exam = await examRepositorie.searchExamByStudentAndExam(studentId, groupExamId);
+    const exam = await examRepository.searchExamByStudentAndExam(studentId, groupExamId);
     
     if(!exam){
         throw new NotFoundError("Exam not found!");
     }
     
-    let examAttempt = await examRepositorie.getExamAttemptForStudent(groupExamId, studentId);          
+    let examAttempt = await examRepository.getExamAttemptForStudent(groupExamId, studentId);          
     
     if(examAttempt) {
         if(examAttempt.is_completed){
             return examAttempt;
         }
 
-        const haveQuestions = await examRepositorie.checkQuestionsByAttemptId(examAttempt.id);
+        const haveQuestions = await examRepository.checkQuestionsByAttemptId(examAttempt.id);
         if(haveQuestions && haveQuestions !== 0){
             return examAttempt;
         }        
     }
     else{        
-        examAttempt = await examRepositorie.createAttempt(groupExamId, studentId, exam.time_limit);
+        examAttempt = await examRepository.createAttempt(groupExamId, studentId, exam.time_limit);
     }
     
     if(!examAttempt){
@@ -65,10 +65,10 @@ const generateToStudent = async ( studentId, groupExamId ) => {
         const usesSets = ["1", "5"].includes(section); // 1=Listening, 5=Reading
         
         if(usesSets){
-            res = await questionsRepositorie.getQuestionsBySectionAndSet(section, exam.language, limit); 
+            res = await questionsRepository.getQuestionsBySectionAndSet(section, exam.language, limit); 
         }
         else{
-            res = await questionsRepositorie.getQuestionsBySection(section, exam.language, limit);
+            res = await questionsRepository.getQuestionsBySection(section, exam.language, limit);
         }                
         questions.push(...res);
     }
@@ -89,7 +89,7 @@ const generateToStudent = async ( studentId, groupExamId ) => {
         values.push(question.id, sortOrder);
     }    
 
-    const newQuestions = await questionsRepositorie.addQuestionToStudentExam(exam.id, examAttempt.id, placeholders, values);
+    const newQuestions = await questionsRepository.addQuestionToStudentExam(exam.id, examAttempt.id, placeholders, values);
     
     if (!newQuestions){
         throw new BadRequestError("Internal server error");
@@ -100,67 +100,67 @@ const generateToStudent = async ( studentId, groupExamId ) => {
 
 
 const assignToGroup = async ( examId, groupId, availableUntil ) => {           
-    const group = await groupsRepositorie.getById(groupId);    
+    const group = await groupsRepository.getById(groupId);    
 
     if(!group) throw new NotFoundError('Group not found');
     
-    const exam = await examRepositorie.getExamById(examId);
+    const exam = await examRepository.getExamById(examId);
 
     if(!exam) throw new NotFoundError('Exam not found');
 
-    const result = await examRepositorie.assignToGroup(examId, groupId, availableUntil);                
+    const result = await examRepository.assignToGroup(examId, groupId, availableUntil);                
 
     return result;
 }
 
 const assignToStudent = async ( examId, studentId, availableUntil ) => {
-    const exam = await examRepositorie.getExamById(examId);
+    const exam = await examRepository.getExamById(examId);
     
     if(!exam) throw new NotFoundError('Exam not found');
 
-    const student = await usersRepositorie.getById(studentId);
+    const student = await usersRepository.getById(studentId);
 
     if(!student) throw new NotFoundError('Exam not found');
 
-    const result = await examRepositorie.assignToStudent(examId, studentId, availableUntil);
+    const result = await examRepository.assignToStudent(examId, studentId, availableUntil);
 
     return result;
 }
 
 const getAll = async () => {
-    return await examRepositorie.getAll();
+    return await examRepository.getAll();
 }
 
 const getById = async (id) => {
-    return await examRepositorie.getExamById(id);
+    return await examRepository.getExamById(id);
 }
 
 const getAllForTeacher = async (teacherId) => {       
-    const exams = await examRepositorie.getAllForTeacher(teacherId);  
+    const exams = await examRepository.getAllForTeacher(teacherId);  
 
     return exams;
 }
 
 const getAllForStudent = async id => {    
-    const exams = await examRepositorie.getAllForStudent(id);
+    const exams = await examRepository.getAllForStudent(id);
 
     return exams;
 }
 
 const getCompletedExams = async id => {
-    const exams = await examRepositorie.getCompletedExams(id);
+    const exams = await examRepository.getCompletedExams(id);
     
     return exams;
 }
 
 const getByGroup = async  (groupId) => {
-    const exams = await examRepositorie.getByGroup(groupId);
+    const exams = await examRepository.getByGroup(groupId);
 
     return exams;
 }
 
 const getQuestionsForStudent = async (studentId, attemptId, itemsPerPage, page, lastAnswered) => {
-    const examAttempt = await examRepositorie.getExamAttempt(attemptId, studentId);
+    const examAttempt = await examRepository.getExamAttempt(attemptId, studentId);
 
     if(!examAttempt) throw new NotFoundError("ExamAttempt not found");
 
@@ -169,7 +169,7 @@ const getQuestionsForStudent = async (studentId, attemptId, itemsPerPage, page, 
         lastQuestion = examAttempt.last_answered;
     }    
 
-    const questions = await examRepositorie.getQuestionsForStudent(attemptId, itemsPerPage, page, lastQuestion);
+    const questions = await examRepository.getQuestionsForStudent(attemptId, itemsPerPage, page, lastQuestion);
     const data = {
         ...questions,
         finishLimit: examAttempt?.finish_limit
@@ -179,12 +179,14 @@ const getQuestionsForStudent = async (studentId, attemptId, itemsPerPage, page, 
 }
 
 const answerQuestion = async (studentId, attemptId, questionId, answerId, text) => {            
-    const examAttempt = await examRepositorie.getExamAttempt(attemptId, studentId);
+    const examAttempt = await examRepository.getExamAttempt(attemptId, studentId);
+
+    console.log(examAttempt);
 
     if(!examAttempt) throw new NotFoundError("ExamAttempt not found");
 
     // Donde se asigno el examen (tiempo limite)
-    const examGroup = await examRepositorie.getExamGroup(examAttempt?.group_exam_id);    
+    const examGroup = await examRepository.getExamGroup(examAttempt?.group_exam_id);    
     
     const now = new Date();    
 
@@ -212,13 +214,13 @@ const answerQuestion = async (studentId, attemptId, questionId, answerId, text) 
         answer = await finish(examAttempt);
     }
     else{
-        answer = await examRepositorie.answerQuestion(attemptId, questionId, answerId, text);
+        answer = await examRepository.answerQuestion(attemptId, questionId, answerId, text);
     }
 
-    const question = await examRepositorie.getExamQuestion(attemptId,questionId);
+    const question = await examRepository.getExamQuestion(attemptId,questionId);
 
     if(question.sort_order){
-        await examRepositorie.updateLastAnswered(question.sort_order, attemptId);
+        await examRepository.updateLastAnswered(question.sort_order, attemptId);
     }
 
     return answer;
@@ -229,7 +231,7 @@ const finish = async (attempt) => {
 
     if (attempt?.is_completed) throw new BadRequestError('Exam already completed');
 
-    const score = await examRepositorie.qualifyExam(attempt.id);
+    const score = await examRepository.qualifyExam(attempt.id);
     
     /* 
     RESULTADO DE SCORE
@@ -244,39 +246,49 @@ const finish = async (attempt) => {
         }
     ]
     */    
-
-    const result = await examRepositorie.updateAttempt(score, attempt?.id, attempt?.totalQuestions);    
+    
+    const result = await examRepository.updateAttempt(score, attempt?.id, attempt?.totalQuestions);    
     
     return await {finished: true};
 }
 
 const studentsByExam = async (examId, itemsPerPage, page, orderBy, completed, search ) => {
-    const students = await examRepositorie.getStudentsByExam(examId, itemsPerPage, page, orderBy, completed, search);    
+    const students = await examRepository.getStudentsByExam(examId, itemsPerPage, page, orderBy, completed, search);    
 
     return students;
 }
 
 const studentsByExamAndGroup = async (examId, groupId, itemsPerPage, page, orderBy) => {
-    const group = await groupsRepositorie.getById(groupId);
+    const group = await groupsRepository.getById(groupId);
 
     if(!group) throw new NotFoundError("Group not found");
 
-    const students = await examRepositorie.getStudentsByExam(examId, groupId, itemsPerPage, page, orderBy);    
+    const students = await examRepository.getStudentsByExam(examId, groupId, itemsPerPage, page, orderBy);    
 
     return students;
 }
 
 const getExamAttempt = async (examId, studentId) => {
-    const exam = await examRepositorie.getExamById(examId);
+    const exam = await examRepository.getExamById(examId);
 
     if(!exam) throw new NotFoundError("Exam not found");
 
-    const examAttempt = await examRepositorie.getExamAttempt(examId, studentId);
+    const examAttempt = await examRepository.getExamAttempt(examId, studentId);
 
     if(!examAttempt) throw new NotFoundError("ExamAttempt not found");
 
     return examAttempt;    
 }
+
+const checkExpiredAttempts = async () => {
+
+    const attempts = await examRepository.getExpiredAttempts();    
+
+    for (const attempt of attempts) {
+        console.log(`Attempt ${attempt.id} expiró`);
+        await finish(attempt);
+    }
+};
 
 module.exports = {
   generateToStudent,
@@ -294,5 +306,6 @@ module.exports = {
   studentsByExam,
   studentsByExamAndGroup,
   getByGroup,
-  getCompletedExams
+  getCompletedExams,
+  checkExpiredAttempts
 }

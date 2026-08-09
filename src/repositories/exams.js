@@ -356,6 +356,11 @@ const getExamAttempt = async (attemptId, studentId) => {
         `,
         [attemptId]
     )
+    
+    if(result.rowCount <= 0){
+        return null;
+    }
+
     return {
         ...result.rows[0],
         totalQuestions: totalQuestionsResult.rows[0].total_questions
@@ -592,6 +597,31 @@ const checkQuestionsByAttemptId = async (attemptId) => {
     return result.rowCount;
 }
 
+const getExpiredAttempts = async () => {
+    const result = await pool.query(`
+        SELECT
+            ea.*,
+            COUNT(eq.*)::int AS "totalQuestions"
+        FROM exam_attempts ea
+
+        JOIN group_exams ge
+            ON ge.id = ea.group_exam_id
+
+        LEFT JOIN exam_questions eq
+            ON eq.attempt_id = ea.id
+
+        WHERE ea.is_completed = FALSE
+          AND (
+              ea.finish_limit <= NOW()
+              OR ge.available_until <= NOW()
+          )
+
+        GROUP BY ea.id;
+    `);
+
+    return result.rows;
+};
+
 const isBoolean = (variable) => typeof variable === "boolean";
 
 module.exports = {
@@ -616,5 +646,6 @@ module.exports = {
     updateAttempt,
     getByGroup,
     getCompletedExams,
-    getExamGroup
+    getExamGroup,
+    getExpiredAttempts
 }

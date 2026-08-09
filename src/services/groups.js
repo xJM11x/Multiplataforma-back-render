@@ -1,10 +1,10 @@
-const { usersRepositorie, groupsRepositorie } = require("../repositories");
+const { usersRepository, groupsRepository } = require("../Repositories");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
 const create = async (name, career, teacher) => {
     let groupCreated;
     try{
-        const foundTeacher = await usersRepositorie.getById(teacher);
+        const foundTeacher = await usersRepository.getById(teacher);
 
         if (!foundTeacher){
             throw new NotFoundError('Teacher not found!');
@@ -13,7 +13,7 @@ const create = async (name, career, teacher) => {
         if (foundTeacher.role !== 'teacher' && foundTeacher.role !== 'admin'){
             throw new BadRequestError('The user is not a teacher!')
         }
-        groupCreated = await groupsRepositorie.create(name, career, teacher);        
+        groupCreated = await groupsRepository.create(name, career, teacher);        
     }
     catch(error){
         if(error.code === 11000){
@@ -25,16 +25,16 @@ const create = async (name, career, teacher) => {
 }
 
 const getAll = async (itemsPerPage, page, orderBy, search) => {
-    return await groupsRepositorie.getAll(itemsPerPage, page, orderBy, search);
+    return await groupsRepository.getAll(itemsPerPage, page, orderBy, search);
 }
 
 const getStudents = async (groupId, itemsPerPage, page, orderBy, search) => {
-    return await groupsRepositorie.getStudents(groupId, itemsPerPage, page, orderBy, search);
+    return await groupsRepository.getStudents(groupId, itemsPerPage, page, orderBy, search);
 }
 
 
 const getById = async (id) => {
-    const groupFound = await groupsRepositorie.getById(id);
+    const groupFound = await groupsRepository.getById(id);
     if(!groupFound){
         throw new NotFoundError('Group not found!');
     }
@@ -43,79 +43,79 @@ const getById = async (id) => {
 }
 
 const getForTeacher = async (teacherId) => {
-    const teacher = await usersRepositorie.getById(teacherId);
+    const teacher = await usersRepository.getById(teacherId);
 
     if (!teacher){
         throw new NotFoundError('Teacher not found!');
     }
 
-    return await groupsRepositorie.getForTeacher(teacherId)
+    return await groupsRepository.getForTeacher(teacherId)
 }
 
 const addStudent = async (groupId,studentId) => {
-    const student = await usersRepositorie.getById(studentId);
+    const student = await usersRepository.getById(studentId);
 
     if (!student){
         throw new NotFoundError('Student not found!');
     }
 
-    const group = await groupsRepositorie.getById(groupId);
+    const group = await groupsRepository.getById(groupId);
 
     if (!group){
         throw new NotFoundError('Group not found!');
     }
 
-    const user = await groupsRepositorie.checkStudentInGroup(groupId, studentId);    
+    const user = await groupsRepository.checkStudentInGroup(groupId, studentId);    
 
     if (user.exists){
         throw new BadRequestError('Student already in group');
     }
 
-    return await groupsRepositorie.addUserToGroup(groupId, studentId, "student");
+    return await groupsRepository.addUserToGroup(groupId, studentId, "student");
 }
 
 const addStudentByPlate = async (groupId,plate) => {
-    const student = await usersRepositorie.getByPlate(plate);
+    const student = await usersRepository.getByPlate(plate);
     
     if (!student){
         throw new NotFoundError('Student not found!');
     }
 
-    const group = await groupsRepositorie.getById(groupId);
+    const group = await groupsRepository.getById(groupId);
 
     if (!group){
         throw new NotFoundError('Group not found!');
     }
 
-    const user = await groupsRepositorie.checkStudentInGroup(groupId, student.id);
+    const user = await groupsRepository.checkStudentInGroup(groupId, student.id);
 
     if (user.exists){
         throw new BadRequestError('Student already in group');
     }
 
-    return await groupsRepositorie.addUserToGroup(groupId, student.id, "student");
+    return await groupsRepository.addUserToGroup(groupId, student.id, "student");
 }
 
 const removeStudent = async (groupId, studentId) => {    
-    const student = await usersRepositorie.getById(studentId);
+    const student = await usersRepository.getById(studentId);
 
     if (!student){
         throw new NotFoundError('Student not found!');
     }
 
-    const group = await groupsRepositorie.getById(groupId);    
+    const group = await groupsRepository.getById(groupId);    
 
     if (!group){
         throw new NotFoundError('Group not found!');
     }
 
-    const userExist = await groupsRepositorie.checkStudentInGroup(groupId, student.id);
+    const userExist = await groupsRepository.checkStudentInGroup(groupId, student.id);
 
     if (!userExist){
         throw new BadRequestError('Student not in group');
     }
 
-    const removed = await groupsRepositorie.removeStudent(groupId, studentId);     
+    const removed = await groupsRepository.removeStudent(groupId, studentId);     
 
     if (!removed) {
         throw new NotFoundError('Group not found!');
@@ -125,7 +125,7 @@ const removeStudent = async (groupId, studentId) => {
 }
 
 const changeTeacher = async (groupId, teacherId) => {
-    const teacher = await usersRepositorie.getById(teacherId);
+    const teacher = await usersRepository.getById(teacherId);
 
     if (!teacher){
         throw new NotFoundError('Teacher not found!');
@@ -135,7 +135,7 @@ const changeTeacher = async (groupId, teacherId) => {
         throw new NotFoundError('The user not is a teacher');
     }
 
-    const group = await groupsRepositorie.getById(groupId);    
+    const group = await groupsRepository.getById(groupId);    
 
     if (!group){
         throw new NotFoundError('Group not found!');
@@ -145,7 +145,7 @@ const changeTeacher = async (groupId, teacherId) => {
         throw new BadRequestError("Teacher already in the group");
     }
 
-    const new_teacher = groupsRepositorie.changeTeacher(groupId, teacherId);
+    const new_teacher = groupsRepository.changeTeacher(groupId, teacherId);
 
     if(!new_teacher){
         throw new BadRequestError("Internal Server Error");
@@ -155,7 +155,7 @@ const changeTeacher = async (groupId, teacherId) => {
 }
 
 const remove = async (id) => {
-    const deleted = groupsRepositorie.removeGroup(id);    
+    const deleted = groupsRepository.removeGroup(id);    
 
     if (!deleted) {
         throw new NotFoundError('Group not found!');
@@ -165,7 +165,7 @@ const remove = async (id) => {
 }
 
 const getGroups = async () => {
-    const groups = groupsRepositorie.getGroups();
+    const groups = groupsRepository.getGroups();
 
     if(!groups){
         throw new NotFoundError('Groups not found!');

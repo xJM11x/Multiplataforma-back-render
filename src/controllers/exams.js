@@ -41,11 +41,11 @@ const assignToStudent = async (req, res, next) => {
 }
 
 const createExam = async (req, res, next) => {
-    const { sections, title, language, timeLimit } = req.body
+    const { sections, title, language } = req.body
     const { id: teacherId } = req.user
 
     try {
-        const exam = await examsService.createExam( sections, title, language, teacherId, timeLimit);
+        const exam = await examsService.createExam( sections, title, language, teacherId);
         return res.status(201).json(exam);
     }
     catch (error) {
@@ -206,6 +206,21 @@ const answerQuestion = async (req, res, next) => {
   }  
 }
 
+const startSection = async (req, res, next) => {  
+  const { attemptId, section } = req.params;
+  const { id: studentId } = req.user;
+
+  console.log(section);
+
+  try{
+    const sectionResponse = await examsService.startSection(attemptId,studentId,section);
+    return res.status(200).json(sectionResponse);
+  }
+  catch (error) {
+    next(error);
+  }  
+}
+
 module.exports = {
   generateToStudent,  
   createExam,
@@ -221,5 +236,6 @@ module.exports = {
   getExamAttempt,
   answerQuestion,
   getByGroup,
-  getCompletedExams
+  getCompletedExams,
+  startSection
 }

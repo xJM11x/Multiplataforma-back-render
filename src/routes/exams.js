@@ -108,4 +108,11 @@ router.put('/question/answer',
   examsController.answerQuestion
 )
 
+// Empezar seccion
+router.post(
+    "/exam-attempts/:attemptId/sections/:section/start",
+    checkUserToken,
+    examsController.startSection
+);
+
 module.exports = router;

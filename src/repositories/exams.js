@@ -460,20 +460,27 @@ const updateAttempt = async (result, attemptId, totalQuestions) => {
 };
 
 
-const getStudentsByExam = async ( examId, itemsPerPage, page, orderBy, completed, search ) => {
-    
-    const orderMap = {
-        "lastname": "last_name ASC",
-        "-lastname": "last_name DESC",
-        "name": "name ASC",
-        "-name": "name DESC",
-        "plate": "plate ASC",
-        "-plate": "plate DESC",
-        "score": "score ASC",
-        "-score": "score DESC"
-    };        
+const getStudentsByExam = async (
+    examId,
+    itemsPerPage,
+    page,
+    orderBy,
+    completed,
+    search
+) => {
 
-    const ordered = orderMap[orderBy] || "last_name ASC";
+    const orderMap = {
+        "lastname": "u.last_name ASC",
+        "-lastname": "u.last_name DESC",
+        "name": "u.name ASC",
+        "-name": "u.name DESC",
+        "plate": "u.plate ASC",
+        "-plate": "u.plate DESC",
+        "score": "ea.score ASC",
+        "-score": "ea.score DESC"
+    };
+
+    const ordered = orderMap[orderBy] || "u.last_name ASC";
 
     let filters = "";
     let values = [];
@@ -482,40 +489,49 @@ const getStudentsByExam = async ( examId, itemsPerPage, page, orderBy, completed
     if (search) {
         filters += `
             AND (
-                name ILIKE $${paramIndex} OR
-                last_name ILIKE $${paramIndex} OR
-                plate ILIKE $${paramIndex}
+                u.name ILIKE $${paramIndex} OR
+                u.last_name ILIKE $${paramIndex} OR
+                u.plate ILIKE $${paramIndex}
             )
         `;
-        
-        values.push(`%${search}%`); // Al tener porcentajes a los 2 lados hace que no tenga que ser igual y busca que pueda estar entre el valor buscado juan = juan lopez
-        paramIndex++;
-    }         
 
-    if(completed === "true"){
-        completed = true;
+        values.push(`%${search}%`);
+        paramIndex++;
     }
-    else if(completed === "false"){
+
+    if (completed === "true") {
+        completed = true;
+    } else if (completed === "false") {
         completed = false;
     }
 
+    if (isBoolean(completed)) {
 
-    if(isBoolean(completed)){
-        if(completed === false){
-            filters += ` AND ea.is_completed IS NOT TRUE`;
-        }   
-        else{
-            filters += ` AND ea.is_completed = $${paramIndex++}`; //1
-            values.push(completed);     
-        }      
-    }    
+        if (completed === false) {
+            filters += `
+                AND ea.is_completed IS NOT TRUE
+            `;
+        } else {
+            filters += `
+                AND ea.is_completed = $${paramIndex}
+            `;
+
+            values.push(true);
+            paramIndex++;
+        }
+    }
 
     values.push(examId);
+    const examIdParam = paramIndex++;
+
     values.push(itemsPerPage);
+    const limitParam = paramIndex++;
+
     values.push(page);
+    const pageParam = paramIndex++;
 
     const query = `
-        SELECT 
+        SELECT DISTINCT ON (u.id)
             u.id,
             u.name,
             u.last_name,
@@ -528,30 +544,42 @@ const getStudentsByExam = async ( examId, itemsPerPage, page, orderBy, completed
 
         FROM group_exams ge
 
-        JOIN group_users gu
+        LEFT JOIN group_users gu
             ON gu.group_id = ge.group_id
 
         JOIN users u
             ON u.id = gu.user_id
+            OR u.id = ge.user_id
 
-        LEFT JOIN exam_attempts ea
-            ON ea.exam_id = ge.exam_id
-            AND ea.student_id = u.id
+        LEFT JOIN LATERAL (
+            SELECT
+                ea.id,
+                ea.score,
+                ea.is_completed,
+                ea.section_scores
+            FROM exam_attempts ea
+            WHERE ea.group_exam_id = ge.id
+              AND ea.student_id = u.id
+            ORDER BY ea.id DESC
+            LIMIT 1
+        ) ea ON TRUE
 
-        WHERE ge.exam_id = $${paramIndex++}
+        WHERE ge.exam_id = $${examIdParam}
         ${filters}
 
-        ORDER BY ${ordered}
+        ORDER BY u.id, ${ordered}
 
-        LIMIT $${paramIndex++} OFFSET ($${paramIndex} - 1) * $${paramIndex - 1}`
-    
+        LIMIT $${limitParam}
+        OFFSET ($${pageParam} - 1) * $${limitParam};
+    `;
+
     const result = await pool.query(
         query,
         values
-    )
+    );
 
     return result.rows;
-}
+};
 
 
 const createExam = async (sections, title, language, teacherId, timeLimit) => {

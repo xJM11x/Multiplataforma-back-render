@@ -48,6 +48,8 @@ router.get('/exams/student',
   examsController.getAllForStudent
 )
 
+
+// Examenes completados
 router.get('/exams/student/completed',
   checkUserToken,
   examsController.getCompletedExams

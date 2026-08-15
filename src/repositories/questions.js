@@ -15,7 +15,6 @@ const getQuestionsBySection = async (section, language, limit) => {
 * Obtiene preguntas aleatorias ordenadas por sets de forma aleatoria
 */
 
-// CAMBIE SET POR RESOURCE_ID
 const getQuestionsBySectionAndSet = async (section, language, limit) => {
     const result = await pool.query(
         `SELECT *

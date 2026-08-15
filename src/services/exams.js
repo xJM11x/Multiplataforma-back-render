@@ -208,17 +208,17 @@ const getByGroup = async  (groupId) => {
     return exams;
 }
 
-const getQuestionsForStudent = async (studentId, attemptId, itemsPerPage, page, lastAnswered) => {
+const getQuestionsForStudent = async (studentId, attemptId, itemsPerPage, lastAnswered) => {
     const examAttempt = await examRepository.getExamAttempt(attemptId, studentId);
 
     if(!examAttempt) throw new NotFoundError("ExamAttempt not found");
 
-    let lastQuestion = 0;    
-    if(lastAnswered && examAttempt.last_answered && examAttempt.last_answered > 0){
-        lastQuestion = examAttempt.last_answered;
-    }    
+    const questions = await examRepository.getQuestionsForStudent(attemptId, itemsPerPage, examAttempt.last_answered);
 
-    const questions = await examRepository.getQuestionsForStudent(attemptId, itemsPerPage, page, lastQuestion);
+    if(!questions){
+        throw new BadRequestError("Exam finished");
+    }
+
     const data = {
         ...questions,
         finishLimit: examAttempt?.finish_limit
@@ -248,7 +248,8 @@ const answerQuestion = async (
         throw new BadRequestError("Exam already completed");
     }
 
-    // Obtener la pregunta para saber a qué sección pertenece
+
+    // Obtener la pregunta
     const question = await examRepository.getExamQuestion(
         attemptId,
         questionId
@@ -260,7 +261,8 @@ const answerQuestion = async (
 
     const section = question.section;
 
-    // Obtener el estado de la sección del intento    
+
+    // Obtener la sección actual
     const attemptSection =
         await examRepository.getAttemptSection(
             attemptId,
@@ -275,7 +277,9 @@ const answerQuestion = async (
         throw new BadRequestError("Section already completed");
     }
 
+
     const now = new Date();
+
 
     // Verificar tiempo de la sección
     if (
@@ -288,40 +292,112 @@ const answerQuestion = async (
             section
         );
 
+        // Buscar la siguiente sección
+        const nextSection =
+            await examRepository.getNextSection(
+                attemptId,
+                section
+            );
+
+        if (nextSection) {
+
+            await examRepository.startAttemptSection(
+                attemptId,
+                nextSection.section
+            );
+
+        } else {
+
+            // No hay más secciones
+            await finish(examAttempt);
+        }
+
         throw new BadRequestError("Section time's up");
     }
 
-    // Verificar límite global de disponibilidad del examen
-    const examGroup = await examRepository.getExamGroup(
-        examAttempt.group_exam_id
-    );
 
-    if (examGroup?.available_until && now >= new Date(examGroup.available_until)) {
+    // Verificar disponibilidad global del examen
+    const examGroup =
+        await examRepository.getExamGroup(
+            examAttempt.group_exam_id
+        );
+
+    if (
+        examGroup?.available_until &&
+        now >= new Date(examGroup.available_until)
+    ) {
 
         await finish(examAttempt);
 
-        throw new BadRequestError("Exam availability has expired");
+        throw new BadRequestError(
+            "Exam availability has expired"
+        );
     }
 
+
     // Guardar respuesta
-    const answer = await examRepository.answerQuestion(
-        attemptId,
-        questionId,
-        answerId,
-        text
-    );
+    const answer =
+        await examRepository.answerQuestion(
+            attemptId,
+            questionId,
+            answerId,
+            text
+        );
+
 
     // Actualizar última pregunta contestada
     if (question.sort_order) {
+
         await examRepository.updateLastAnswered(
             question.sort_order,
             attemptId
         );
     }
 
-    if (examAttempt.last_answered + 1 >= examAttempt.totalQuestions){
-        await finish(examAttempt);
-    }    
+    // Verificar si esta era la última pregunta
+    // de la sección actual
+    const isLastQuestion =
+        await examRepository.isLastQuestionOfSection(
+            attemptId,
+            questionId,
+            section
+        );
+
+
+    if (isLastQuestion) {
+
+        // Terminar sección actual
+        await examRepository.completeAttemptSection(
+            attemptId,
+            section
+        );
+
+
+        // Buscar siguiente sección
+        const nextSection =
+            await examRepository.getNextSection(
+                attemptId,
+                section
+            );
+
+
+        if (nextSection) {
+
+            // Iniciar inmediatamente la siguiente
+            await examRepository.startAttemptSection(
+                attemptId,
+                nextSection.section
+            );
+
+        } else {
+
+            // Ya no hay más secciones
+            await finish(examAttempt);
+        }
+    }
+     
+    answer.lastQuestion = isLastQuestion;
+
     return answer;
 };
 
@@ -392,14 +468,75 @@ const getExamAttempt = async (examId, studentId) => {
     return examAttempt;    
 }
 
-const checkExpiredAttempts = async () => {
-
-    const attempts = await examRepository.getExpiredAttempts();    
-
+const checkExpiredAttempts = async () => {    
+    const attempts = await examRepository.getExpiredAttempts();
     for (const attempt of attempts) {
         console.log(`Attempt ${attempt.id} expiró`);
         await finish(attempt);
     }
+};
+
+const checkExpiredSections = async () => {
+
+    try{
+        const sections =
+            await examRepository.getExpiredSections();
+        
+        for (const section of sections) {
+            
+            if(!section.is_completed){
+                console.log(
+                    `Section ${section.section} del attempt ${section.attempt_id} expiró`
+                );
+                // Marcar sección como terminada
+                await examRepository.completeAttemptSection(
+                    section.attempt_id,
+                    section.section
+                );
+
+            }
+
+            // Verificar si existe otra sección
+            const nextSection =
+                await examRepository.getNextSection(
+                    section.attempt_id,
+                    section.section
+                );
+
+            if (nextSection) {
+                if(!nextSection.started_at){
+                    await examRepository.startAttemptSection(
+                        section.attempt_id,
+                        nextSection.section
+                    );
+
+                    console.log(
+                        `Section ${nextSection.section} iniciada`
+                    );
+
+                }
+
+            } else {
+
+                // Ya no hay más secciones
+                const attempt =
+                    await examRepository.getExamAttempt(                    
+                        section.attempt_id,
+                        section.student_id
+                    );
+
+                await finish(attempt);
+
+                console.log(
+                    `Attempt ${section.attempt_id} finalizado`
+                );
+            }
+        }
+    }
+    catch(error){
+        console.log(error);
+    }
+   
 };
 
 const startSection = async (attemptId, studentId, section) => {
@@ -458,5 +595,6 @@ module.exports = {
   getByGroup,
   getCompletedExams,
   checkExpiredAttempts,
+  checkExpiredSections,
   startSection
 }

@@ -197,7 +197,29 @@ const searchExamByStudentAndExam = async (studentId, groupExamId) =>{
  * @param {*} lastAnswered 
  * @returns 
  */
-const getQuestionsForStudent = async (attemptId, itemsPerPage, page, lastAnswered = 0) => {
+const getQuestionsForStudent = async (attemptId, itemsPerPage, lastAnswered = 0) => {
+    
+    if(!lastAnswered){
+        lastAnswered = 0;
+    }
+
+    const sectionData = await pool.query(
+        `
+        SELECT 
+            section                  
+        FROM exam_attempt_sections
+        WHERE attempt_id = $1
+        AND is_completed = false
+        ORDER BY section LIMIT 1;
+        `,
+        [attemptId]
+    );        
+    
+    if(sectionData.rowCount == 0){
+        return false;
+    }
+    
+
     const result = await pool.query(
         `
         SELECT
@@ -241,15 +263,14 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, page, lastAnswere
             ON qo.question_id = q.id
 
         WHERE eq.attempt_id = $1
-          AND eq.question_id IN (
-                SELECT question_id
-                FROM exam_questions
-                WHERE attempt_id = $1
-                  AND sort_order > $4
-                ORDER BY sort_order
-                LIMIT $2
-                OFFSET ($3 - 1) * $2
-          )
+            AND eq.question_id IN (
+                    SELECT question_id
+                    FROM exam_questions
+                    WHERE attempt_id = $1
+                    AND sort_order > $3                  
+                    ORDER BY sort_order                    
+            )
+        AND q.section = $4
 
         GROUP BY
             eq.exam_id,
@@ -267,25 +288,10 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, page, lastAnswere
             r.url,
             r.type
 
-        ORDER BY eq.sort_order;
+        ORDER BY eq.sort_order
+        LIMIT $2;
         `,
-        [attemptId, itemsPerPage, page, lastAnswered]
-    );
-
-    const sectionsResult = await pool.query(
-        `
-        SELECT
-            section,
-            time_limit,
-            started_at,
-            finish_limit,
-            is_completed,
-            score
-        FROM exam_attempt_sections
-        WHERE attempt_id = $1
-        ORDER BY section;
-        `,
-        [attemptId]
+        [attemptId, itemsPerPage, lastAnswered, sectionData.rows[0].section]
     );
 
     const totalQuestionsResult = await pool.query(
@@ -295,8 +301,24 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, page, lastAnswere
         WHERE attempt_id = $1;
         `,
         [attemptId]
-    );
+    );    
 
+    const sectionsResult = await pool.query(
+        `
+        SELECT 
+            section,
+            time_limit,
+            started_at,
+            finish_limit,
+            is_completed
+        FROM exam_attempt_sections
+        WHERE attempt_id = $1        
+        ORDER BY section;
+        `,
+        [attemptId]
+    );   
+
+    
     return {
         data: result.rows,
 
@@ -305,6 +327,7 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, page, lastAnswere
         totalItems: totalQuestionsResult.rows[0].total_questions
     };
 };
+
 const answerQuestion = async (attemptId, questionId, answerId, text) => {
 
     if (answerId && text) {
@@ -361,6 +384,15 @@ const updateLastAnswered = async (sortOrder,attemptId) => {
         `,
         [sortOrder, attemptId]
     );        
+}
+
+const getExamAttemptById = async (attemptId) => {
+    const result = await pool.query(
+        'SELECT * FROM exam_attempts WHERE id = $1',
+        [attemptId]
+    );
+
+    return result.rows[0];
 }
 
 const getExamAttempt = async (attemptId, studentId) => {
@@ -460,9 +492,8 @@ const qualifyExam = async (attemptId) => {
 };
 
 // Espera el resultado de la calificacion de los examenes
-const updateAttempt = async (result, attemptId, totalQuestions) => {    
+const updateAttempt = async (result, attemptId, totalQuestions, totalScore) => {    
     const sectionScores = {};
-    let totalScore = 0;
 
     for (const row of result) {
         sectionScores[row.section] = Number(row.score_per_section);
@@ -698,6 +729,33 @@ const getExpiredAttempts = async () => {
     return result.rows;
 };
 
+const getExpiredSections = async () => {
+    const result = await pool.query(`
+        SELECT
+            eas.*,
+            ea.student_id,
+            ea.group_exam_id,
+            ea.student_id
+        FROM exam_attempt_sections eas
+
+        JOIN exam_attempts ea
+            ON ea.id = eas.attempt_id
+
+        JOIN group_exams ge
+            ON ge.id = ea.group_exam_id
+
+        WHERE ea.is_completed = FALSE
+          AND (
+              eas.finish_limit <= NOW()
+              OR ge.available_until <= NOW()
+          )
+
+        ORDER BY eas.attempt_id, eas.section;
+    `);
+
+    return result.rows;
+};
+
 const createAttemptSections = async (attemptId, sections) => {
 
     for (const section of sections) {
@@ -804,9 +862,19 @@ const completeAttemptSection = async (attemptId, section) => {
 const getAttemptSection = async (attemptId, section) => {
     const result = await pool.query(
         `
-        SELECT * FROM exam_attempt_sections
-        WHERE attempt_id = $1
-        AND section = $2
+        SELECT
+            eas.*,
+            COUNT(eq.*)::int AS "totalQuestions"    
+        FROM exam_attempt_sections eas
+        
+        JOIN exam_questions eq
+            ON eq.attempt_id = $1
+        JOIN questions q
+            ON q.id = eq.question_id
+        WHERE eas.attempt_id = $1
+        AND eas.section = $2
+        AND q.section = $2
+        GROUP BY eas.id;
         `,
         [attemptId, section]
     )
@@ -844,6 +912,24 @@ const getAttemptTotalScore = async (attemptId) => {
     return result.rows[0].total_score;
 };
 
+const getNextSection = async (attemptId, currentSection) => {
+
+    const result = await pool.query(
+        `
+        SELECT *
+        FROM exam_attempt_sections
+        WHERE attempt_id = $1
+          AND section > $2
+          AND is_completed = FALSE
+        ORDER BY section ASC
+        LIMIT 1
+        `,
+        [attemptId, currentSection]
+    );
+
+    return result.rows[0];
+};
+
 const isBoolean = (variable) => typeof variable === "boolean";
 
 module.exports = {
@@ -877,5 +963,8 @@ module.exports = {
     areAllSectionsCompleted,
     getAttemptSection,
     updateSectionScores,
-    getAttemptTotalScore
+    getAttemptTotalScore,
+    getNextSection,
+    getExpiredSections,
+    getExamAttemptById
 }

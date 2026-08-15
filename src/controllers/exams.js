@@ -115,14 +115,13 @@ const getCompletedExams = async (req, res, next) => {
 const getQuestionsForStudent = async (req, res, next) => {
   const {        
       itemsPerPage = 10,
-      page = 1,
       lastAnswered = false
   } = req.query;
   const { attemptId } = req.params;
   const { id:studentId } = req.user;
   
   try {
-    const exam = await examsService.getQuestionsForStudent(studentId, attemptId, itemsPerPage, page, lastAnswered);
+    const exam = await examsService.getQuestionsForStudent(studentId, attemptId, itemsPerPage, lastAnswered);
 
     return res.status(200).json(exam);
   } 

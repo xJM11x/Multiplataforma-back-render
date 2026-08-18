@@ -10,24 +10,41 @@ const getExamById = async (examId) => {
 }
 
 const assignToGroup = async (examId, groupId, availableUntil) => {
-    console.log(availableUntil)
     const result = await pool.query(
-        'INSERT INTO group_exams (exam_id, group_id, available_until) VALUES ($1, $2) RETURNING *',
-        [examId, groupId, availableUntil]
+        'INSERT INTO group_exams (exam_id, group_id, available_until, assignment_type) VALUES ($1, $2, $3, $4) RETURNING *',
+        [examId, groupId, availableUntil, "group"]
     );
 
     return result.rows[0]; 
 }
 
 const assignToStudent = async (examId, studentId, availableUntil) => {
-    console.log(availableUntil)
     const result = await pool.query(
-        'INSERT INTO group_exams (exam_id, user_id, available_until) VALUES ($1, $2, $3) RETURNING *',
-        [examId, studentId, availableUntil]
+        'INSERT INTO group_exams (exam_id, user_id, available_until, assignment_type) VALUES ($1, $2, $3, $4) RETURNING *',
+        [examId, studentId, availableUntil, "student"]
     )
 
     return result.rows[0];
 }
+
+const assignToCareer = async (examId, careerId, availableUntil) => {
+    const result = await pool.query(
+        'INSERT INTO group_exams (exam_id, career_id, available_until, assignment_type) VALUES ($1, $2, $3, $4) RETURNING *',
+        [examId, careerId, availableUntil, "career"]
+    )
+
+    return result.rows[0];
+}
+
+const assignToAll = async (examId, availableUntil) => {
+    const result = await pool.query(
+        'INSERT INTO group_exams (exam_id, available_until, assignment_type) VALUES ($1, $2, $3) RETURNING *',
+        [examId, availableUntil, "global"]
+    )
+
+    return result.rows[0];
+}
+
 
 const getAll = async () => {
     const result = await pool.query(
@@ -55,41 +72,70 @@ const getAllForStudent = async (studentId) =>{
     const result = await pool.query(
         `SELECT DISTINCT ON (ge.id)
             e.*,
-            ge.id as group_exam_id,
-            g.name as group_name,
+            ge.id AS group_exam_id,
+            g.name AS group_name,
             ea.id AS attempt_id,
             ea.score,
             ea.is_completed,
             ea.last_answered,
             u.name AS teacher_name
 
-            FROM group_exams ge                
-            
-            JOIN exams e
-                ON e.id = ge.exam_id
+        FROM group_exams ge
 
-            JOIN users u
-                ON u.id = e.teacher_id            
+        JOIN exams e
+            ON e.id = ge.exam_id
 
-            LEFT JOIN groups g
-                ON g.id = ge.group_id
+        JOIN users u
+            ON u.id = e.teacher_id
 
-            LEFT JOIN group_users gu
-                ON gu.group_id = ge.group_id        
+        -- Alumno que está consultando
+        JOIN users student
+            ON student.id = $1
 
-            LEFT JOIN LATERAL (
-                SELECT *
-                FROM exam_attempts ea
-                WHERE ea.group_exam_id = ge.id
-                AND ea.student_id = $1                
-                ORDER BY ea.id DESC
-                LIMIT 1
-            ) ea ON true               
+        LEFT JOIN groups g
+            ON g.id = ge.group_id
 
-            WHERE (gu.user_id = $1
-            OR ge.user_id = $1)
-            AND ea.is_completed IS NOT TRUE
-            ;
+        LEFT JOIN group_users gu
+            ON gu.group_id = ge.group_id
+            AND gu.user_id = $1
+
+        LEFT JOIN LATERAL (
+            SELECT *
+            FROM exam_attempts ea
+            WHERE ea.group_exam_id = ge.id
+            AND ea.student_id = $1
+            ORDER BY ea.id DESC
+            LIMIT 1
+        ) ea ON true
+
+        WHERE
+            (
+                -- Asignado al grupo
+                (ge.assignment_type = 'group'
+                AND gu.user_id IS NOT NULL)
+
+                OR
+
+                -- Asignado directamente al alumno
+                (ge.assignment_type = 'student'
+                AND ge.user_id = $1)
+
+                OR
+
+                -- Asignado a la carrera
+                (ge.assignment_type = 'career'
+                AND ge.career_id = student.career_id)
+
+                OR
+
+                -- Asignación global
+                ge.assignment_type = 'global'
+            )
+
+            AND (
+                ea.is_completed IS NOT TRUE
+                OR ea.id IS NULL
+            );
         `,
         [studentId]
     )
@@ -966,5 +1012,7 @@ module.exports = {
     getAttemptTotalScore,
     getNextSection,
     getExpiredSections,
-    getExamAttemptById
+    getExamAttemptById,
+    assignToCareer,
+    assignToAll
 }

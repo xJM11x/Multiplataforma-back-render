@@ -9,6 +9,15 @@ const add = async (name) => {
     return result.rows[0];
 }
 
+const getById = async (id) => {
+    const result = await pool.query(
+        'SELECT * FROM careers WHERE id = $1',
+        [id]
+    )
+
+    return result.rows[0];
+}
+
 const getAll = async () => {
     const result = await pool.query(
         'SELECT * FROM careers',
@@ -29,5 +38,6 @@ const remove = async (id) => {
 module.exports = {
     add,
     getAll,
-    remove
+    remove,
+    getById
 }

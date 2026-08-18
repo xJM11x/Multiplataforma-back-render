@@ -1,6 +1,6 @@
 const { Router } = require("express")
 const { examsController } = require("../controllers")
-const { checkHasTeacherPrivileges, checkUserToken } = require("../middlewares")
+const { checkHasTeacherPrivileges, checkUserToken, checkHasAdminPrivileges } = require("../middlewares")
 
 const router = Router()
 
@@ -30,6 +30,16 @@ router.post('/assign/student',
   checkHasTeacherPrivileges,
   examsController.assignToStudent
 )
+
+/**
+ * Asignar examen (Solo admins)
+ */
+router.post('/assign',
+  checkUserToken,
+  checkHasAdminPrivileges,
+  examsController.assignTo
+)
+
 
 
 /* Logica del examen: 

@@ -14,6 +14,20 @@ const generateToStudent = async (req,res,next) => {
   }
 }
 
+const assignTo = async (req, res, next) => {
+  const { examId, id, type, availableUntil } = req.body    
+
+  try {
+    const exam = await examsService.assignTo(examId, id, availableUntil, type);
+
+    return res.status(201).json(exam);
+  } 
+  catch (error) {
+    next(error);
+  }
+}
+
+
 const assignExamToGroup = async (req, res, next) => {
   const { examId, groupId, availableUntil } = req.body    
 
@@ -28,10 +42,10 @@ const assignExamToGroup = async (req, res, next) => {
 }
 
 const assignToStudent = async (req, res, next) => {
-  const { examId, studentId, availableUntil } = req.body;
+  const { examId, plate, availableUntil } = req.body;
   
   try{
-    const exam = await examsService.assignToStudent(examId,  studentId, availableUntil);
+    const exam = await examsService.assignToStudent(examId,  plate, availableUntil);
     
     return res.status(201).json(exam);
   }
@@ -225,6 +239,7 @@ module.exports = {
   createExam,
   assignExamToGroup,
   assignToStudent,
+  assignTo,
   getAll,
   getById,
   getAllForTeacher,

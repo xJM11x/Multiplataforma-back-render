@@ -1,19 +1,16 @@
-const { usersRepository, groupsRepository } = require("../Repositories");
+const { usersRepository, groupsRepository, careerRepository } = require("../Repositories");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
-const create = async (name, career, teacher) => {
+const create = async (name, career) => {
     let groupCreated;
     try{
-        const foundTeacher = await usersRepository.getById(teacher);
+        const foundCareer = await careerRepository.getById(career);
 
-        if (!foundTeacher){
-            throw new NotFoundError('Teacher not found!');
+        if (!foundCareer){
+            throw new NotFoundError('Career not found!');
         }
 
-        if (foundTeacher.role !== 'teacher' && foundTeacher.role !== 'admin'){
-            throw new BadRequestError('The user is not a teacher!')
-        }
-        groupCreated = await groupsRepository.create(name, career, teacher);        
+        groupCreated = await groupsRepository.create(name, career);        
     }
     catch(error){
         if(error.code === 11000){

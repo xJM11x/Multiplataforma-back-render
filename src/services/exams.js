@@ -148,8 +148,50 @@ const generateToStudent = async (studentId, groupExamId) => {
     return examAttempt;
 };
 
-const assignToGroup = async ( examId, groupId, availableUntil ) => {           
-    const group = await groupsRepository.getById(groupId);    
+
+const assignTo = async ( examId, id, availableUntil, type ) => {
+    console.log(`Assigning exam ${examId} to ${type} ${id} until ${availableUntil}`);
+
+    const exam = await examRepository.getExamById(examId);
+
+    if(!exam) throw new NotFoundError('Exam not found');
+    
+    let result;
+
+    if(type === "student"){
+        const student = await usersRepository.getByPlate(id);
+
+        if(!student) throw new NotFoundError('Student not found');
+
+        result = await examRepository.assignToStudent(examId, student.id, availableUntil);
+    }
+    else if(type === "group"){
+        const group = await groupsRepository.getById(id);    
+
+        if(!group) throw new NotFoundError('Group not found');    
+
+        result = await examRepository.assignToGroup(examId, id, availableUntil);                
+    }
+    else if(type === "career"){
+        const career = await careersRepository.getById(id);
+
+        if(!career) throw new NotFoundError('Career not found');
+
+        result = await examRepository.assignToCareer(examId, id, availableUntil);
+    }
+    else if(type === "global"){
+        result = await examRepository.assignToAll(examId, availableUntil);
+    }
+    else{
+        throw new BadRequestError('Select a valid type')
+    }    
+
+    return result;
+}
+
+
+const assignToGroup = async ( examId, groupId, availableUntil, teacherId ) => {           
+    const group = await groupsRepository.getByIdAndTeacher(groupId, teacherId);    
 
     if(!group) throw new NotFoundError('Group not found');
     
@@ -162,16 +204,17 @@ const assignToGroup = async ( examId, groupId, availableUntil ) => {
     return result;
 }
 
-const assignToStudent = async ( examId, studentId, availableUntil ) => {
+const assignToStudent = async ( examId, plate, availableUntil ) => {
+    const student = await usersRepository.getByPlate(plate);
+
+    if(!student) throw new NotFoundError('Student not found');
+
     const exam = await examRepository.getExamById(examId);
     
     if(!exam) throw new NotFoundError('Exam not found');
 
-    const student = await usersRepository.getById(studentId);
 
-    if(!student) throw new NotFoundError('Exam not found');
-
-    const result = await examRepository.assignToStudent(examId, studentId, availableUntil);
+    const result = await examRepository.assignToStudent(examId, student?.id, availableUntil);
 
     return result;
 }
@@ -596,5 +639,6 @@ module.exports = {
   getCompletedExams,
   checkExpiredAttempts,
   checkExpiredSections,
-  startSection
+  startSection,
+  assignTo
 }

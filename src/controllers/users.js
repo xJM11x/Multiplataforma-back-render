@@ -71,7 +71,7 @@ const getAllTeachers = async (req, res) => {
     const { status, groupId, search} = req.body || {};    
 
     try {
-        const teachers  = await usersService.getAllTeachers(itemsPerPage, page, orderBy, status, groupId, search);
+        const teachers = await usersService.getAllTeachers(itemsPerPage, page, orderBy, status, groupId, search);
         res.json(teachers);
     }
     catch(error) {

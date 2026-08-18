@@ -2,9 +2,9 @@ const { groupsService } = require("../services")
 
 
 const create = async (req, res, next) => {
-    const { name, career, teacher} = req.body;
+    const { name, career} = req.body;
     try {
-        const createdGroup = await groupsService.create(name, career, teacher);  
+        const createdGroup = await groupsService.create(name, career);  
         res.status(201).json(createdGroup);
     }
     catch (error) {

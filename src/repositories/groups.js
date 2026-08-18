@@ -1,19 +1,44 @@
 const pool = require("../db");
 
 
-const create = async (name, career, teacher) => {    
+const create = async (name, career) => {    
     const result = await pool.query(
-        'INSERT INTO groups (name, teacher_id, career_id) VALUES ($1, $2, $3) RETURNING *',
-        [name, teacher, career]
+        'INSERT INTO groups (name, career_id) VALUES ($1, $2) RETURNING *',
+        [name, career]
     );
 
     return result.rows[0];    
 }
 
+const getByIdAndTeacher = async (id, teacherId) => {
+    const query = `
+        SELECT 
+            g.*,            
+            CONCAT(u.name, ' ', u.last_name) AS teacher_name
+
+        FROM groups g
+
+        JOIN group_users gu
+            ON gu.group_id = g.id
+            AND gu.user_id = $2
+            AND gu.role = 'teacher'
+
+        JOIN users u
+            ON u.id = gu.user_id
+
+        WHERE g.id = $1
+    `;
+
+    const result = await pool.query(query, [id, teacherId]);
+
+    return result.rows[0];
+};
+
 const getAll = async (itemsPerPage, page, orderBy, search) => {
-    const orderMap = {        
-        "+name": "name ASC",
-        "-name": "name DESC",        
+
+    const orderMap = {
+        "+name": "g.name ASC",
+        "-name": "g.name DESC",
     };
 
     let paramIndex = 1;
@@ -21,68 +46,89 @@ const getAll = async (itemsPerPage, page, orderBy, search) => {
     let filters = "";
 
     if (search) {
-        filters += `
+        filters = `
             WHERE (
                 g.name ILIKE $${paramIndex} OR
                 u.last_name ILIKE $${paramIndex} OR
                 u.plate ILIKE $${paramIndex}
             )
         `;
-        //4
-    values.push(`%${search}%`);
-        paramIndex++; //5
+
+        values.push(`%${search}%`);
+        paramIndex++;
     }
 
-    const ordered = orderMap[orderBy] || "name ASC";
+    const ordered = orderMap[orderBy] || "g.name ASC";
 
     values.push(itemsPerPage);
+    const limitParam = paramIndex++;
+
     values.push(page);
+    const pageParam = paramIndex++;
 
-    const query =  
-    `SELECT
-        g.*,
-        (
-            SELECT COUNT(*)
-            FROM group_users gu
-            JOIN groups g
-                ON g.id = gu.group_id            
-        ) AS total_students,
-        CONCAT(u.name, ' ', u.last_name) AS teacher_name
+    const query = `
+        SELECT
+            g.*,
+
+            (
+                SELECT COUNT(*)
+                FROM group_users gu_students
+                WHERE gu_students.group_id = g.id
+                  AND gu_students.role = 'student'
+            ) AS total_students,
+
+            CONCAT(u.name, ' ', u.last_name) AS teacher_name
+
         FROM groups g
-        LEFT JOIN users u
-            ON u.id = g.teacher_id
-        ${filters}        
-        ORDER BY ${ordered} 
-        LIMIT $${paramIndex++} OFFSET ($${paramIndex} - 1) * $${paramIndex - 1}`;
 
-    const result = await pool.query(
-        query,
-        values
-    );
+        LEFT JOIN group_users gu_teacher
+            ON gu_teacher.group_id = g.id
+            AND gu_teacher.role = 'teacher'
+
+        LEFT JOIN users u
+            ON u.id = gu_teacher.user_id
+
+        ${filters}
+
+        ORDER BY ${ordered}
+
+        LIMIT $${limitParam}
+        OFFSET ($${pageParam} - 1) * $${limitParam}
+    `;
+
+    const result = await pool.query(query, values);
 
     return result.rows;
-}
+};
 
-const getStudents = async (groupId, itemsPerPage, page, orderBy, search) => {
+const getStudents = async (
+    groupId,
+    itemsPerPage,
+    page,
+    orderBy,
+    search
+) => {
+
     const orderMap = {
-        "lastname": "last_name ASC",
-        "-lastname": "last_name DESC",
-        "name": "name ASC",
-        "-name": "name DESC",
-        "plate": "plate ASC",
-        "-plate": "plate DESC"
-    };     
+        "lastname": "u.last_name ASC",
+        "-lastname": "u.last_name DESC",
+        "name": "u.name ASC",
+        "-name": "u.name DESC",
+        "plate": "u.plate ASC",
+        "-plate": "u.plate DESC"
+    };
+
     const ordered = orderMap[orderBy] || "u.last_name ASC";
-    const role = "student";
+
     let filters = "";
-    let values = [groupId, itemsPerPage, page, role];
+    let values = [groupId, itemsPerPage, page];
 
     if (search) {
-        filters += `
+        filters = `
             AND (
-                u.name ILIKE $5 OR
-                u.last_name ILIKE $5 OR
-                u.plate ILIKE $5
+                u.name ILIKE $4 OR
+                u.last_name ILIKE $4 OR
+                u.plate ILIKE $4
             )
         `;
 
@@ -93,12 +139,17 @@ const getStudents = async (groupId, itemsPerPage, page, orderBy, search) => {
         SELECT 
             u.*
         FROM group_users gu
+
         JOIN users u
-            ON gu.user_id = u.id                    
-        WHERE gu.group_id = $1 
-        AND gu.role = $4
+            ON u.id = gu.user_id
+
+        WHERE gu.group_id = $1
+          AND gu.role = 'student'
+
         ${filters}
+
         ORDER BY ${ordered}
+
         LIMIT $2
         OFFSET ($3 - 1) * $2
     `;
@@ -114,48 +165,65 @@ const getById = async (id) => {
     const query = `
         SELECT 
             g.*,
+
             c.name AS career_name,
+
             (
                 SELECT COUNT(*)
-                FROM group_users gu
-                JOIN groups g
-                    ON g.id = gu.group_id
+                FROM group_users gu_students
+                WHERE gu_students.group_id = g.id
+                  AND gu_students.role = 'student'
             ) AS total_students,
-            CONCAT(u.name, ' ', u.last_name) AS teacher_name            
+
+            CONCAT(u.name, ' ', u.last_name) AS teacher_name
+
         FROM groups g
-        JOIN users u
-            ON g.teacher_id = u.id
-        JOIN careers c
-            ON g.career_id = c.id
+
+        LEFT JOIN careers c
+            ON c.id = g.career_id
+
+        LEFT JOIN group_users gu_teacher
+            ON gu_teacher.group_id = g.id
+            AND gu_teacher.role = 'teacher'
+
+        LEFT JOIN users u
+            ON u.id = gu_teacher.user_id
+
         WHERE g.id = $1
     `;
 
-    const result = await pool.query(
-        query,
-        [id]
-    );
-    
+    const result = await pool.query(query, [id]);
+
     return result.rows[0];
-}
+};
 
 const getForTeacher = async (teacherId) => {
-    const query =          
-        `SELECT
+
+    const query = `
+        SELECT
             g.*,
+
             c.name AS career,
+
             (
                 SELECT COUNT(*)
-                FROM group_users gu
-                JOIN groups g
-                    ON g.id = gu.group_id
-            ) AS total_students                        
-            FROM groups g
-            LEFT JOIN users u
-                ON u.id = g.teacher_id                
-            LEFT JOIN careers c
-                ON c.id = g.career_id
-            WHERE g.teacher_id = $1           
-            ORDER BY name ASC`;
+                FROM group_users gu_students
+                WHERE gu_students.group_id = g.id
+                  AND gu_students.role = 'student'
+            ) AS total_students
+
+        FROM groups g
+
+        JOIN group_users gu_teacher
+            ON gu_teacher.group_id = g.id
+            AND gu_teacher.user_id = $1
+            AND gu_teacher.role = 'teacher'
+
+        LEFT JOIN careers c
+            ON c.id = g.career_id
+
+        ORDER BY g.name ASC
+    `;
 
     const result = await pool.query(
         query,
@@ -163,25 +231,27 @@ const getForTeacher = async (teacherId) => {
     );
 
     return result.rows;
-}
+};
 
-const checkStudentInGroup = async (user_id, group_id) => {
+const checkStudentInGroup = async (userId, groupId) => {
+
     const query = `
         SELECT EXISTS (
             SELECT 1
             FROM group_users
             WHERE user_id = $1
-            AND group_id = $2
+              AND group_id = $2
+              AND role = 'student'
         ) AS exists
     `;
-    
+
     const result = await pool.query(
         query,
-        [user_id, group_id]
+        [userId, groupId]
     );
-    
+
     return result.rows[0];
-}
+};
 
 const addUserToGroup = async (groupId, userId, role) => {
     const result = await pool.query(
@@ -206,13 +276,79 @@ const removeStudent = async (groupId, userId) => {
 }
 
 const changeTeacher = async (groupId, teacherId) => {
-    const result = await pool.query(
-        'UPDATE groups SET teacher_id = $1 WHERE id = $2 RETURNING *',
-        [teacherId, groupId]
-    );
 
-    return result.rows[0];
-}
+    const client = await pool.connect();
+
+    try {
+
+        await client.query('BEGIN');
+
+        // Quitar el rol de teacher al profesor anterior
+        await client.query(
+            `
+            UPDATE group_users
+            SET role = 'student'
+            WHERE group_id = $1
+              AND role = 'teacher'
+            `,
+            [groupId]
+        );
+
+        // Verificar si el nuevo profesor ya pertenece al grupo
+        const existing = await client.query(
+            `
+            SELECT *
+            FROM group_users
+            WHERE group_id = $1
+              AND user_id = $2
+            `,
+            [groupId, teacherId]
+        );
+
+        let result;
+
+        if (existing.rowCount > 0) {
+
+            result = await client.query(
+                `
+                UPDATE group_users
+                SET role = 'teacher'
+                WHERE group_id = $1
+                  AND user_id = $2
+                RETURNING *
+                `,
+                [groupId, teacherId]
+            );
+
+        } else {
+
+            result = await client.query(
+                `
+                INSERT INTO group_users (
+                    group_id,
+                    user_id,
+                    role
+                )
+                VALUES ($1, $2, 'teacher')
+                RETURNING *
+                `,
+                [groupId, teacherId]
+            );
+        }
+
+        await client.query('COMMIT');
+
+        return result.rows[0];
+
+    } catch (error) {
+
+        await client.query('ROLLBACK');
+        throw error;
+
+    } finally {
+        client.release();
+    }
+};
 
 const removeGroup = async (id) => {
     const result = await pool.query(
@@ -240,5 +376,6 @@ module.exports = {
     removeGroup,
     removeStudent,
     getStudents,
-    getGroups
+    getGroups,
+    getByIdAndTeacher
 };

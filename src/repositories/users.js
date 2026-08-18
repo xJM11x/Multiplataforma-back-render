@@ -53,7 +53,7 @@ const getAllWithRole = async (role, itemsPerPage, page, orderBy) => {
 */
 
 const getAllStudents = async (itemsPerPage, page, orderBy, status, groupId, teacherId, search) => {
-    const orderMap = {
+ const orderMap = {
         "lastname": "u.last_name ASC",
         "-lastname": "u.last_name DESC",
         "name": "u.name ASC",
@@ -62,41 +62,58 @@ const getAllStudents = async (itemsPerPage, page, orderBy, status, groupId, teac
         "-plate": "u.plate DESC"
     };
 
-    const ordered = orderMap[orderBy] || "u.last_name ASC";    
+    const ordered = orderMap[orderBy] || "u.last_name ASC";
 
     let filters = "";
     let values = [];
     let paramIndex = 1;
 
-    
-    if(status === "true"){
+    // Status
+    if (status === "true") {
         status = true;
-    }
-    else if(status === "false"){
+    } else if (status === "false") {
         status = false;
     }
 
-    if(isBoolean(status)){
-        if(status === false){
-            filters += ` AND u.is_active IS NOT TRUE`;
-        }   
-        else{
-            filters += ` AND u.is_active = $${paramIndex++}`; //1
-            values.push(status);     
-        }      
-    }    
+    if (isBoolean(status)) {
+        filters += ` AND u.is_active = $${paramIndex++}`;
+        values.push(status);
+    }
 
-
+    // Grupo
     if (groupId) {
-        filters += ` AND g.id = $${paramIndex++}`; //2
+        filters += `
+            AND EXISTS (
+                SELECT 1
+                FROM group_users gu_filter
+                WHERE gu_filter.user_id = u.id
+                  AND gu_filter.group_id = $${paramIndex++}
+                  AND gu_filter.role = 'student'
+            )
+        `;
+
         values.push(groupId);
     }
 
+    // Profesor
     if (teacherId) {
-        filters += ` AND u2.id = $${paramIndex++}`; //3
+        filters += `
+            AND EXISTS (
+                SELECT 1
+                FROM group_users gu_student
+                JOIN group_users gu_teacher
+                    ON gu_teacher.group_id = gu_student.group_id
+                    AND gu_teacher.role = 'teacher'
+                WHERE gu_student.user_id = u.id
+                  AND gu_student.role = 'student'
+                  AND gu_teacher.user_id = $${paramIndex++}
+            )
+        `;
+
         values.push(teacherId);
     }
 
+    // Search
     if (search) {
         filters += `
             AND (
@@ -105,47 +122,86 @@ const getAllStudents = async (itemsPerPage, page, orderBy, status, groupId, teac
                 u.plate ILIKE $${paramIndex}
             )
         `;
-        //4
-        values.push(`%${search}%`); // Al tener porcentajes a los 2 lados hace que no tenga que ser igual y busca que pueda estar entre el valor buscado juan = juan lopez
-        paramIndex++; //5
+
+        values.push(`%${search}%`);
+        paramIndex++;
     }
-    
+
+    const limitParam = paramIndex++;
+    const pageParam = paramIndex++;
+
     values.push(itemsPerPage);
     values.push(page);
 
     const query = `
         SELECT
             u.*,
-            json_agg(
-                json_build_object(
-                    'teacher_id', u2.id,
-                    'name', u2.name,
-                    'last_name', u2.last_name
-                )
+
+            COALESCE(
+                json_agg(
+                    DISTINCT jsonb_build_object(
+                        'teacher_id', teacher.id,
+                        'name', teacher.name,
+                        'last_name', teacher.last_name
+                    )
+                ) FILTER (WHERE teacher.id IS NOT NULL),
+                '[]'
             ) AS teachers,
-            json_agg(
-                json_build_object(
-                    'group_id', g.id,
-                    'group_name', g.name
-                )
+
+            COALESCE(
+                json_agg(
+                    DISTINCT jsonb_build_object(
+                        'group_id', g.id,
+                        'group_name', g.name
+                    )
+                ) FILTER (WHERE g.id IS NOT NULL),
+                '[]'
             ) AS groups
+
         FROM users u
-        LEFT JOIN group_users gu ON gu.user_id = u.id
-        LEFT JOIN groups g ON g.id = gu.group_id
-        LEFT JOIN users u2 ON u2.id = g.teacher_id
-        WHERE u.role = 'student' ${filters}
+
+        -- Grupos donde pertenece el alumno
+        LEFT JOIN group_users gu_student
+            ON gu_student.user_id = u.id
+            AND gu_student.role = 'student'
+
+        LEFT JOIN groups g
+            ON g.id = gu_student.group_id
+
+        -- Profesor de cada grupo
+        LEFT JOIN group_users gu_teacher
+            ON gu_teacher.group_id = g.id
+            AND gu_teacher.role = 'teacher'
+
+        LEFT JOIN users teacher
+            ON teacher.id = gu_teacher.user_id
+
+        WHERE u.role = 'student'
+
+        ${filters}
+
         GROUP BY u.id
+
         ORDER BY ${ordered}
-        LIMIT $${paramIndex++} OFFSET ($${paramIndex} - 1) * $${paramIndex - 1}
+
+        LIMIT $${limitParam}
+        OFFSET ($${pageParam} - 1) * $${limitParam}
     `;
 
     const result = await pool.query(query, values);
+
     return result.rows;
 };
 
+const getAllTeachers = async (
+    itemsPerPage,
+    page,
+    orderBy,
+    status,
+    groupId,
+    search
+) => {
 
-
-const getAllTeachers = async (itemsPerPage, page, orderBy, status, groupId, search) => {    
     const orderMap = {
         "lastname": "u.last_name ASC",
         "-lastname": "u.last_name DESC",
@@ -155,35 +211,40 @@ const getAllTeachers = async (itemsPerPage, page, orderBy, status, groupId, sear
         "-plate": "u.plate DESC"
     };
 
-    const ordered = orderMap[orderBy] || "u.last_name ASC";    
+    const ordered = orderMap[orderBy] || "u.last_name ASC";
 
     let filters = "";
     let values = [];
     let paramIndex = 1;
 
-    if(status === "true"){
+    // Status
+    if (status === "true") {
         status = true;
-    }
-    else if(status === "false"){
+    } else if (status === "false") {
         status = false;
     }
 
-    if(isBoolean(status)){
-        if(status === false){
-            filters += ` AND u.is_active IS NOT TRUE`;
-        }   
-        else{
-            filters += ` AND u.is_active = $${paramIndex++}`; //1
-            values.push(status);     
-        }      
-    }    
+    if (isBoolean(status)) {
+        filters += ` AND u.is_active = $${paramIndex++}`;
+        values.push(status);
+    }
 
-
+    // Filtrar por grupo
     if (groupId) {
-        filters += ` AND g.id = $${paramIndex++}`; //2
+        filters += `
+            AND EXISTS (
+                SELECT 1
+                FROM group_users gu_filter
+                WHERE gu_filter.group_id = $${paramIndex++}
+                  AND gu_filter.user_id = u.id
+                  AND gu_filter.role = 'teacher'
+            )
+        `;
+
         values.push(groupId);
     }
 
+    // Search
     if (search) {
         filters += `
             AND (
@@ -192,43 +253,72 @@ const getAllTeachers = async (itemsPerPage, page, orderBy, status, groupId, sear
                 u.plate ILIKE $${paramIndex}
             )
         `;
-        //4
-        values.push(`%${search}%`); // Al tener porcentajes a los 2 lados hace que no tenga que ser igual y busca que pueda estar entre el valor buscado juan = juan lopez
-        paramIndex++; //5
+
+        values.push(`%${search}%`);
+        paramIndex++;
     }
-        
+
+    const limitParam = paramIndex++;
+    const pageParam = paramIndex++;
+
     values.push(itemsPerPage);
     values.push(page);
 
     const query = `
         SELECT
-            u.*,            
+            u.*,
+
             (
                 SELECT COUNT(*)
-                FROM group_users gu2
-                JOIN groups g2 ON g2.id = gu2.group_id
-                WHERE g2.teacher_id = u.id
-            ) AS total_students,
-            json_agg(
-                json_build_object(
-                    'group_id', g.id,
-                    'group_name', g.name
+                FROM group_users gu_students
+                WHERE gu_students.user_id IN (
+                    SELECT gu2.user_id
+                    FROM group_users gu2
+                    WHERE gu2.group_id IN (
+                        SELECT gu3.group_id
+                        FROM group_users gu3
+                        WHERE gu3.user_id = u.id
+                          AND gu3.role = 'teacher'
+                    )
+                    AND gu2.role = 'student'
                 )
+            ) AS total_students,
+
+            COALESCE(
+                json_agg(
+                    DISTINCT jsonb_build_object(
+                        'group_id', g.id,
+                        'group_name', g.name
+                    )
+                ) FILTER (WHERE g.id IS NOT NULL),
+                '[]'
             ) AS groups
-        FROM users u        
-        LEFT JOIN groups g 
-            ON g.teacher_id = u.id        
+
+        FROM users u
+
+        LEFT JOIN group_users gu_teacher
+            ON gu_teacher.user_id = u.id
+            AND gu_teacher.role = 'teacher'
+
+        LEFT JOIN groups g
+            ON g.id = gu_teacher.group_id
+
         WHERE u.role IN ('teacher', 'admin')
+
         ${filters}
+
         GROUP BY u.id
+
         ORDER BY ${ordered}
-        LIMIT $${paramIndex++} OFFSET ($${paramIndex} - 1) * $${paramIndex - 1}
+
+        LIMIT $${limitParam}
+        OFFSET ($${pageParam} - 1) * $${limitParam}
     `;
 
     const result = await pool.query(query, values);
+
     return result.rows;
 };
-
 
 const getAllAdmins = async (itemsPerPage, page, orderBy, search) => {
     const orderMap = {

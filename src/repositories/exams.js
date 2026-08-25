@@ -155,7 +155,10 @@ const getCompletedExams = async (studentId) => {
             ea.last_answered,
             u.name AS teacher_name
 
-            FROM group_exams ge                
+            FROM exam_attempts ea				
+			
+			JOIN group_exams ge
+				ON ge.id = ea.group_exam_id
             
             JOIN exams e
                 ON e.id = ge.exam_id
@@ -167,19 +170,9 @@ const getCompletedExams = async (studentId) => {
                 ON g.id = ge.group_id
 
             LEFT JOIN group_users gu
-                ON gu.group_id = ge.group_id                
+                ON gu.group_id = ge.group_id                           
 
-            LEFT JOIN LATERAL (
-                SELECT *
-                FROM exam_attempts ea
-                WHERE ea.group_exam_id = ge.id
-                AND ea.student_id = $1
-                ORDER BY ea.id DESC
-                LIMIT 1
-            ) ea ON true               
-
-            WHERE (gu.user_id = $1
-            OR ge.user_id = $1)
+            WHERE ea.student_id = $1
             AND ea.is_completed = TRUE;
         `,
         [studentId]
@@ -207,26 +200,52 @@ const getByGroup = async (groupId) => {
     return result.rows;
 }
 
+//TODO
 const searchExamByStudentAndExam = async (studentId, groupExamId) =>{
     const result = await pool.query(
-        `SELECT            
+        `     SELECT            
             DISTINCT 
             e.*,      
             g.name as group_name
-            FROM exams e
+            FROM group_exams ge
 
-            JOIN group_exams ge
-                ON ge.id = $2
+            JOIN exams e
+                ON e.id = ge.exam_id
+
+            JOIN users student
+                ON student.id = $1
 
             LEFT JOIN group_users gu
                 ON gu.group_id = ge.group_id
+				AND gu.user_id = 2
 
             LEFT JOIN groups g
                 ON g.id = ge.group_id
 
-            WHERE (gu.user_id = $1
-            OR ge.user_id = $1)
-            AND e.id = ge.exam_id;
+             WHERE ge.id = $2 AND
+            (
+                -- Asignado al grupo
+                (ge.assignment_type = 'group'
+                AND gu.user_id IS NOT NULL)
+
+                OR
+
+                -- Asignado directamente al alumno
+                (ge.assignment_type = 'student'
+                AND ge.user_id = $1)
+
+                OR
+
+                -- Asignado a la carrera
+                (ge.assignment_type = 'career'
+                AND ge.career_id = student.career_id)
+
+                OR
+
+                -- Asignación global
+                ge.assignment_type = 'global'
+            )			
+			;
         `,
         [studentId, groupExamId]
     )
@@ -278,14 +297,14 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, lastAnswered = 0)
             q.question,
             q.language,
             q.section,
-            q.reading,
             q.type,
 
             json_build_object(
                 'id', r.id,
                 'title', r.title,
                 'url', r.url,
-                'type', r.type
+                'type', r.type,
+                'reading', r.reading_text
             ) AS resource,
 
             json_agg(
@@ -327,7 +346,6 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, lastAnswered = 0)
             q.question,
             q.language,
             q.section,
-            q.reading,
             q.type,
             r.id,
             r.title,
@@ -365,8 +383,26 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, lastAnswered = 0)
     );   
 
     
+    const resources = [];
+    const resourceIds = new Set();
+
+    const questions = result.rows.map(({ resource, ...question }) => {
+
+        if (resource?.id && !resourceIds.has(resource.id)) {
+            resources.push(resource);
+            resourceIds.add(resource.id);
+        }
+
+        return {
+            ...question,
+            resource_id: resource?.id ?? null
+        };
+    });
+
     return {
-        data: result.rows,
+        data: questions,
+
+        resources,
 
         sections: sectionsResult.rows,
 
@@ -538,12 +574,11 @@ const qualifyExam = async (attemptId) => {
 };
 
 // Espera el resultado de la calificacion de los examenes
-const updateAttempt = async (result, attemptId, totalQuestions, totalScore) => {    
+const updateAttempt = async (result, attemptId, totalQuestions, totalScore, sectionLevels) => {    
     const sectionScores = {};
 
     for (const row of result) {
         sectionScores[row.section] = Number(row.score_per_section);
-        totalScore += Number(row.score_per_section);
     }
 
     await pool.query(
@@ -554,20 +589,21 @@ const updateAttempt = async (result, attemptId, totalQuestions, totalScore) => {
             section_scores = $3,
             last_answered = $4,
             is_completed = true,
-            finished_at = NOW()
+            finished_at = NOW(),
+            section_levels = $5
         WHERE id = $1
         `,
-        [attemptId, totalScore, sectionScores, totalQuestions]
+        [attemptId, totalScore, sectionScores, totalQuestions, sectionLevels]
     );
 
     return { totalScore, sectionScores };
 };
 
 const updateSectionScores = async (attemptId, scores) => {
+    const updatedSections = [];
 
     for (const section of scores) {
-
-        await pool.query(
+        const result = await pool.query(
             `
             UPDATE exam_attempt_sections
             SET
@@ -575,6 +611,7 @@ const updateSectionScores = async (attemptId, scores) => {
                 is_completed = TRUE
             WHERE attempt_id = $2
               AND section = $3
+            RETURNING *
             `,
             [
                 Number(section.score_per_section),
@@ -582,7 +619,11 @@ const updateSectionScores = async (attemptId, scores) => {
                 section.section
             ]
         );
+
+        updatedSections.push(result.rows[0]);
     }
+
+    return updatedSections;
 };
 
 
@@ -805,20 +846,22 @@ const getExpiredSections = async () => {
 const createAttemptSections = async (attemptId, sections) => {
 
     for (const section of sections) {
-
+        console.log(section)
         await pool.query(
             `
             INSERT INTO exam_attempt_sections (
                 attempt_id,
                 section,
-                time_limit
+                time_limit,
+                total_questions
             )
-            VALUES ($1, $2, $3)
+            VALUES ($1, $2, $3, $4)
             `,
             [
                 attemptId,
                 section.section,
-                section.timeLimit
+                section.timeLimit,
+                section.numQuestions
             ]
         );
     }

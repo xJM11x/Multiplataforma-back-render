@@ -421,14 +421,26 @@ const getAllByRole = async (role) => {
     let result
     if(role === "all"){
         result = await pool.query(
-            `SELECT * FROM users 
+            `SELECT 
+                id,
+                plate,
+                name,
+                last_name,
+                CONCAT(name, ' ', last_name) AS full_name
+            FROM users 
                 WHERE role IN ('teacher', 'admin')                
                 AND is_active = true`        
         )
     }
     else{        
         result = await pool.query(
-            'SELECT * FROM users WHERE role = $1 AND is_active = true',
+            `SELECT
+                id,
+                plate,
+                name,
+                last_name,
+                CONCAT(name, ' ', last_name) AS full_name        
+            FROM users WHERE role = $1 AND is_active = true`,
             [role]
         )       
     }

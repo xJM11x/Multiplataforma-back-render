@@ -85,7 +85,7 @@ router.post('/:groupId/studentPlate/:studentPlate',
 /**
  * Cambiar maestro de un grupo
  */
-router.patch('/:groupId/teacher/:teacherId',
+router.put('/:groupId/teacher/:teacherId',
     checkUserToken,
     checkHasAdminPrivileges,
     groupsController.changeTeacher

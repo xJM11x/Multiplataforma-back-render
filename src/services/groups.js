@@ -138,10 +138,6 @@ const changeTeacher = async (groupId, teacherId) => {
         throw new NotFoundError('Group not found!');
     }
 
-    if (group.teacher_id === teacherId){
-        throw new BadRequestError("Teacher already in the group");
-    }
-
     const new_teacher = groupsRepository.changeTeacher(groupId, teacherId);
 
     if(!new_teacher){

@@ -1,4 +1,4 @@
-const { questionsRepository, examRepository, groupsRepository, usersRepository } = require("../Repositories");
+const { questionsRepository, examRepository, groupsRepository, usersRepository, levelsRepository } = require("../repositories");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
 /**
@@ -32,7 +32,8 @@ const generateToStudent = async (studentId, groupExamId) => {
         studentId,
         groupExamId
     );
-
+    console.log(groupExamId)
+    console.log(exam);
     if (!exam) {
         throw new NotFoundError("Exam not found!");
     }
@@ -75,6 +76,7 @@ const generateToStudent = async (studentId, groupExamId) => {
         throw new BadRequestError("Exam has no sections");
     }
 
+    console.log(sections);
     // Crear las secciones del intento
     await examRepository.createAttemptSections(
         examAttempt.id,
@@ -190,7 +192,8 @@ const assignTo = async ( examId, id, availableUntil, type ) => {
 }
 
 
-const assignToGroup = async ( examId, groupId, availableUntil, teacherId ) => {           
+const assignToGroup = async ( examId, groupId, availableUntil, teacherId ) => {   
+    console.log(groupId,teacherId)        
     const group = await groupsRepository.getByIdAndTeacher(groupId, teacherId);    
 
     if(!group) throw new NotFoundError('Group not found');
@@ -251,7 +254,7 @@ const getByGroup = async  (groupId) => {
     return exams;
 }
 
-const getQuestionsForStudent = async (studentId, attemptId, itemsPerPage, lastAnswered) => {
+const getQuestionsForStudent = async (studentId, attemptId, itemsPerPage) => {
     const examAttempt = await examRepository.getExamAttempt(attemptId, studentId);
 
     if(!examAttempt) throw new NotFoundError("ExamAttempt not found");
@@ -459,7 +462,7 @@ const finish = async (attempt) => {
         await examRepository.qualifyExam(attempt.id);
 
     // Guardar score de cada sección
-    await examRepository.updateSectionScores(
+    const sections = await examRepository.updateSectionScores(
         attempt.id,
         sectionScores
     );
@@ -468,7 +471,35 @@ const finish = async (attempt) => {
     const totalScore =
         await examRepository.getAttemptTotalScore(
             attempt.id
-        );
+        );    
+
+    const levels = await levelsRepository.getAll();
+
+    const sectionLevels = {};
+
+    if (levels?.length && sections?.length) {
+
+        for (const section of sections) {
+
+            let scorePercentage = 0;
+
+            if(section.totalQuestions != 0){
+                scorePercentage = (section.score * 100) / section.total_questions;                
+            }
+            else{
+                throw BadRequestError("Total questions is undefined, contact the support team");
+            }            
+
+
+            const level = levels.find(level =>
+
+                Number(scorePercentage) >= Number(level.min_percentage) &&
+                Number(scorePercentage) <= Number(level.max_percentage)
+            );            
+
+            sectionLevels[section.section] = level?.level
+        }
+    }
 
     // Marcar examen como terminado
     const result =
@@ -477,7 +508,7 @@ const finish = async (attempt) => {
             attempt.id,
             attempt.totalQuestions,
             totalScore,
-                         
+            sectionLevels                       
         );
 
     return {finished: true};

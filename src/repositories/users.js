@@ -1,4 +1,5 @@
 const pool = require('../db');
+const { BadRequestError } = require('../utils/errors');
 
 const getById = async (id) => {
     const result = await pool.query(
@@ -27,6 +28,24 @@ const create = async ({plate, name, email, password, lastName, role}) => {
     return result.rows[0];
 }
 
+const updateLevel = async (id, type, level) => {
+    let column;
+    
+    if(type === "en"){
+        column = "en_level"
+    }
+    else if(type === "fr"){
+        column = "fr_level"
+    }    
+    else{
+        throw BadRequestError("Unknown exam type");
+    }
+
+    await pool.query(
+        'UPDATE users SET ' + column +' = $1 WHERE id = $2',
+        [level, id]
+    )
+}
 
 /*
 const getAllWithRole = async (role, itemsPerPage, page, orderBy) => {
@@ -462,5 +481,6 @@ module.exports = {
   getAllStudents,
   getAllTeachers,
   getAllAdmins,
-  getAllByRole
+  getAllByRole,
+  updateLevel
 }

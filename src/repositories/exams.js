@@ -9,6 +9,22 @@ const getExamById = async (examId) => {
     return result.rows[0];
 }
 
+const getExamByGroupExam = async (groupExam) => {
+    const result = await pool.query(
+        `SELECT
+            e.id,
+            e.language
+            FROM exams e
+            LEFT JOIN group_exams ge
+                ON ge.exam_id = e.id
+            WHERE ge.id = $1
+        `,
+        [groupExam]
+    )
+    
+    return result.rows[0];
+}
+
 const assignToGroup = async (examId, groupId, availableUntil) => {
     const result = await pool.query(
         'INSERT INTO group_exams (exam_id, group_id, available_until, assignment_type) VALUES ($1, $2, $3, $4) RETURNING *',
@@ -1057,5 +1073,6 @@ module.exports = {
     getExpiredSections,
     getExamAttemptById,
     assignToCareer,
-    assignToAll
+    assignToAll,
+    getExamByGroupExam
 }

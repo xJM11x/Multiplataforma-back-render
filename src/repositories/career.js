@@ -20,7 +20,15 @@ const getById = async (id) => {
 
 const getAll = async () => {
     const result = await pool.query(
-        'SELECT * FROM careers',
+        'SELECT * FROM careers WHERE is_active = TRUE',
+    )
+
+    return result.rows;    
+}
+
+const getInactives = async () => {
+    const result = await pool.query(
+        'SELECT * FROM careers WHERE is_active = FALSE',
     )
 
     return result.rows;    
@@ -28,7 +36,7 @@ const getAll = async () => {
 
 const remove = async (id) => {
     const result = await pool.query(
-        'DELETE FROM careers WHERE id = $1 RETURNING *',
+        'UPDATE careers SET is_active = FALSE WHERE id = $1 RETURNING *',
         [id]
     )
 
@@ -39,5 +47,6 @@ module.exports = {
     add,
     getAll,
     remove,
-    getById
+    getById,
+    getInactives
 }

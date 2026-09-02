@@ -7,6 +7,9 @@ const add = async (req, res) => {
         res.status(201).json(career);
     }
     catch (error) {
+        if(error.code == 23505){
+            error.message = "This name is already taken. Please choose another."
+        }        
         return res.status(400).json({ status: 400, message: error.message });
     }  
 }

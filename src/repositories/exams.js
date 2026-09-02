@@ -64,7 +64,7 @@ const assignToAll = async (examId, availableUntil) => {
 
 const getAll = async () => {
     const result = await pool.query(
-        'SELECT * FROM exams'
+        'SELECT * FROM exams WHERE is_active = TRUE'
     )
 
     return result.rows;

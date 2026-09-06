@@ -1,4 +1,4 @@
-const { usersRepository, groupsRepository, careerRepository } = require("../Repositories");
+const { usersRepository, groupsRepository, careerRepository } = require("../repositories");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
 const create = async (name, career) => {

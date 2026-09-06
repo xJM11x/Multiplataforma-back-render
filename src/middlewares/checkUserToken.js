@@ -1,10 +1,10 @@
 const { JWT_SECRET } = require("../config");
-const { usersRepository } = require("../Repositories");
+const { usersRepository } = require("../repositories");
 const { UnauthorizedError } = require("../utils/errors")
 const jwt = require('jsonwebtoken');
 
 const checkUserToken = async ( req, res, next)=> {
-    const { accessToken } = req.cookies
+    const { accessToken } = req.cookies    
 
     if (!accessToken){
         next(new UnauthorizedError('No Authorization header found'));

@@ -1,6 +1,6 @@
 const { Router } = require("express");
 const { levelsController } = require("../controllers");
-const { checkUserToken } = require('../middlewares');
+const { checkUserToken, checkHasAdminPrivileges } = require('../middlewares');
 
 const router = Router()
 
@@ -9,11 +9,13 @@ const router = Router()
  */
 router.get('/',
     checkUserToken,
+    checkHasAdminPrivileges,
     levelsController.getAll
 )
 
 router.post('/',
     checkUserToken,
+    checkHasAdminPrivileges,
     levelsController.create
 )
 

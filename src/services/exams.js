@@ -470,6 +470,24 @@ const finish = async (attempt) => {
 
     const levels = await levelsRepository.getAll();
 
+    if(exam.language === "fr"){
+        if(levels?.french?.length > 0){
+            levels = levels.french;
+        }
+        else{
+            throw new NotFoundError("No levels found for French");
+        }
+        
+    }
+    else if(exam.language === "en"){
+        if(levels?.english?.length > 0){
+            levels = levels.english;
+        }
+        else{
+            throw new NotFoundError("No levels found for English");
+        }
+    }
+
     const sectionLevels = {};
 
     let totalPercentage = 0;
@@ -486,7 +504,7 @@ const finish = async (attempt) => {
                 scorePercentage = (section.score * 100) / section.total_questions;                
             }
             else{
-                throw BadRequestError("Total questions is undefined, contact the support team");
+                throw new BadRequestError("Total questions is undefined, contact the support team");
             }            
 
 

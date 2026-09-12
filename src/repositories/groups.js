@@ -76,6 +76,7 @@ const getAll = async (itemsPerPage, page, orderBy, search) => {
                 WHERE gu_students.group_id = g.id
                   AND gu_students.role = 'student'
             ) AS total_students,
+            c.name AS career,
 
             CONCAT(u.name, ' ', u.last_name) AS teacher_name
 
@@ -87,6 +88,9 @@ const getAll = async (itemsPerPage, page, orderBy, search) => {
 
         LEFT JOIN users u
             ON u.id = gu_teacher.user_id
+
+        LEFT JOIN careers c
+            ON g.career_id = c.id
 
         ${filters}
 

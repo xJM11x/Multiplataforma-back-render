@@ -468,7 +468,7 @@ const finish = async (attempt) => {
             attempt.id
         );    
 
-    const levels = await levelsRepository.getAll();
+    let levels = await levelsRepository.getAll();
 
     if(exam.language === "fr"){
         if(levels?.french?.length > 0){

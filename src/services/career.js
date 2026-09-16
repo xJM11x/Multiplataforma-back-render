@@ -1,4 +1,4 @@
-const { careerRepository } = require("../Repositories");
+const { careerRepository } = require("../repositories");
 const { NotFoundError } = require("../utils/errors");
 
 const add = async (name) => {

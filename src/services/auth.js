@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const { BadRequestError } = require('../utils/errors');
 const { JWT_SECRET, JWT_REFRESH_SECRET } = require('../config');
-const { usersRepository } = require('../Repositories');
+const { usersRepository } = require('../repositories');
 
 const login = async (email,password) => {        
     const user = await usersRepository.getByEmail(email);

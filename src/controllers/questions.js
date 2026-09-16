@@ -1,0 +1,84 @@
+const { questionsService } = require("../services");
+const { BadRequestError } = require("../utils/errors");
+
+/**
+ * Endpoint para obtener usuarios paginados
+ * 
+ * Query params:
+ * ?page=1
+ * ?itemsPerPage=10
+ * ?orderBy=+lastname
+ */
+const getAll = async (req, res, next) => {
+    const {        
+        itemsPerPage = 10,
+        page = 1,
+    } = req.query;
+
+    const { search, language, section } = req.body || {};    
+
+    try {
+        const questions = await questionsService.getAll(itemsPerPage, page, search, language, section);
+        res.json(questions);
+    }
+    catch(error) {
+        return res.status(400).json({ status: 400, message: error.message })
+    }
+
+}
+
+const getQuestionsPerSection = async (req, res, next) => {
+    try{
+        const questions = await questionsService.getQuestionsPerSection();
+        res.json(questions);
+    }
+    catch(error){
+        next(error);        
+    }
+}
+
+/*
+const create = async (req, res) => {
+    try{
+        const { data, type } = req.body;
+        //const levels = await levelsService.editLevels(type, data);
+        res.json(levels);
+    }
+    catch(error) {
+        return res.status(400).json({ status: 400, message: error.message })
+    }
+}
+    */
+
+
+/**
+ * Edita las pregunta, deberia regresar si se realio el cambio o no
+ * @param {*} req 
+ * @param {*} res 
+ * @param {*} next 
+ */
+const editQuestion = async (req, res, next) =>  {
+    try {
+        const {id} = req.params;        
+
+        const { question, type, description, section, options } = req?.body;
+
+        const status = await questionsService.editQuestion(id, { question, type, description, section, options });
+
+        if(status?.id){
+            res.json({message: "Change was successfully"})
+        }        
+        else{
+            throw new BadRequestError("Error updating question");
+        }        
+    }
+    catch(error){
+        next(error);
+    }
+}
+
+module.exports = {
+    getAll,        
+    getQuestionsPerSection,
+    editQuestion
+}

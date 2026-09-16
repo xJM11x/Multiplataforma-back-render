@@ -6,6 +6,7 @@ const examsController = require('./exams');
 const resourcesController = require('./resources');
 const examsDataController = require('./examsData');
 const levelsController = require('./levels');
+const questionsController = require('./questions');
 
 module.exports = {
     usersController,
@@ -15,5 +16,6 @@ module.exports = {
     examsController,
     resourcesController,
     examsDataController,
-    levelsController
+    levelsController,
+    questionsController
 }

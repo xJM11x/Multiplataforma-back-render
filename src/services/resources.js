@@ -1,4 +1,4 @@
-const { resourcesRepository, examRepository } = require("../Repositories");
+const { resourcesRepository, examRepository } = require("../repositories");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
 const listenAudio = async (attemptId, audioId, studentId) => {

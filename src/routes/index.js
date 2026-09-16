@@ -8,6 +8,7 @@ const exams = require('./exams');
 const resources = require('./resources');
 const examsData = require('./examsData');
 const levels = require('./levels');
+const questions = require('./questions');
 
 const router = Router();
 
@@ -19,6 +20,7 @@ router.use("/exams", exams);
 router.use("/resources", resources);
 router.use("/examsData", examsData);
 router.use("/levels", levels);
+router.use("/questions", questions);
 
 const routes = {
     "/users": users,
@@ -28,7 +30,8 @@ const routes = {
     "/exams": exams,
     "/resources": resources,
     "/examsData": examsData,
-    "/levels": levels
+    "/levels": levels,
+    "/questions": questions
 }
 
 Object.entries(routes).forEach(([path, handler]) => {

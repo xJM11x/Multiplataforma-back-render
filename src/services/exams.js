@@ -1,4 +1,4 @@
-const { questionsRepository, groupsRepository, usersRepository, levelsRepository, examRepository } = require("../Repositories");
+const { questionsRepository, groupsRepository, usersRepository, levelsRepository, examRepository } = require("../repositories");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
 /**

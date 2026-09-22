@@ -1,15 +1,30 @@
 const { Router } = require("express")
 const { examsController, resourcesController } = require("../controllers")
-const { checkHasTeacherPrivileges, checkUserToken } = require("../middlewares")
+const { checkHasTeacherPrivileges, checkUserToken, checkHasAdminPrivileges } = require("../middlewares")
 
 const router = Router()
 
 /**
- * Crear examen
+ * Escuchar audio
  */
 router.post('/listenAudio',
     checkUserToken,
     resourcesController.listenAudio
-)
+);
+
+/**
+ * Resource por seccion
+ */
+router.post('/section',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    resourcesController.getResourcesBySection
+);
+
+router.get('/:resourceId',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    resourcesController.getResourceById
+);
 
 module.exports = router;

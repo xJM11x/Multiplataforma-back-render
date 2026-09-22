@@ -1,10 +1,10 @@
 const { resourcesService } = require("../services");
 
 const listenAudio = async (req, res, next) => {
-    const { audioId, attemptId } = req.body;
-    const { id: studentId } = req.user;
-
     try {                
+        const { audioId, attemptId } = req.body;
+        const { id: studentId } = req.user;
+
         const audioListen = await resourcesService.listenAudio(attemptId, audioId, studentId);
         
         res.status(201).json(audioListen);
@@ -14,6 +14,48 @@ const listenAudio = async (req, res, next) => {
     }    
 }
 
+
+
+/**
+ * Endpoint para obtener los audios/textos por seccion e idioma
+ * 
+ * Query params:
+ * ?page=1
+ * ?itemsPerPage=10
+ */
+const getResourcesBySection = async (req, res, next) => {    
+    try{
+        const {        
+            itemsPerPage = 10,
+            page = 1,
+        } = req.query;
+        const { search, language, section } = req.body || {};
+        
+        const resources = await resourcesService.getResourcesBySection(itemsPerPage, page, search, language, section);
+
+        res.status(200).json(resources);
+    }
+    catch(error){
+        next(error);
+    }    
+}
+
+
+const getResourceById = async (req, res, next) => {
+    try{
+        const { resourceId } = req.params;
+        
+        const resource = await resourcesService.getResourceById(resourceId);
+        res.status(200).json(resource);
+    }
+    catch(error){
+        next(error);
+    }
+}
+
+
 module.exports = {
-    listenAudio
+    listenAudio,
+    getResourcesBySection,
+    getResourceById    
 }

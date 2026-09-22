@@ -1,17 +1,26 @@
 const { Router } = require("express");
-const { checkUserToken, checkHasAdminPrivileges } = require('../middlewares');
+const { checkUserToken, checkHasAdminPrivileges, checkHasTeacherPrivileges } = require('../middlewares');
 const { questionsController } = require("../controllers");
 
 const router = Router()
 
 /**
- * Obtener todos los niveles
+ * Obtener todas las preguntas por seccion
  */
 router.post('/',
     checkUserToken,
-    checkHasAdminPrivileges,
+    checkHasTeacherPrivileges,
     questionsController.getAll
 )
+
+/**
+ * Obtener todas las preguntas por seccion y recurso
+ */
+router.post('/sections',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    questionsController.getBySectionAndResource
+);
 
 /**
  * Obtener el total de preguntas por seccion que existen
@@ -22,10 +31,15 @@ router.get('/sections/all',
     questionsController.getQuestionsPerSection
 )
 
+
+/**
+ * Editar una pregunta
+ */
 router.put('/:id',
     checkUserToken,
     checkHasAdminPrivileges,
     questionsController.editQuestion
 )
+
 
 module.exports = router;

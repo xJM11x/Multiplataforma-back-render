@@ -14,8 +14,15 @@ const editQuestion = async (id, data) => {
     return edited;
 }
 
+const getBySectionAndResource = async (itemsPerPage, page, search, resourceId) => {
+    const questions = await questionsRepository.getBySectionAndResource(itemsPerPage, page, search, resourceId);
+
+    return questions;
+}
+
 module.exports = {
     getAll,
     getQuestionsPerSection,
-    editQuestion
+    editQuestion,
+    getBySectionAndResource
 }

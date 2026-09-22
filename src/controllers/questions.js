@@ -7,7 +7,6 @@ const { BadRequestError } = require("../utils/errors");
  * Query params:
  * ?page=1
  * ?itemsPerPage=10
- * ?orderBy=+lastname
  */
 const getAll = async (req, res, next) => {
     const {        
@@ -22,7 +21,7 @@ const getAll = async (req, res, next) => {
         res.json(questions);
     }
     catch(error) {
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error);
     }
 
 }
@@ -34,6 +33,23 @@ const getQuestionsPerSection = async (req, res, next) => {
     }
     catch(error){
         next(error);        
+    }
+}
+
+const getBySectionAndResource = async (req, res, next) => {
+    try{
+        const {
+            itemsPerPage = 10,
+            page = 1,
+        } = req.query;
+
+        const { search, resourceId } = req.body || {};
+
+        const questions = await questionsService.getBySectionAndResource(itemsPerPage, page, search, resourceId);
+        res.json(questions);
+    }
+    catch(error){
+        next(error);
     }
 }
 
@@ -80,5 +96,6 @@ const editQuestion = async (req, res, next) =>  {
 module.exports = {
     getAll,        
     getQuestionsPerSection,
-    editQuestion
+    editQuestion,
+    getBySectionAndResource
 }

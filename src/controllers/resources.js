@@ -53,9 +53,25 @@ const getResourceById = async (req, res, next) => {
     }
 }
 
+const editResource = async (req, res) => {
+    try {        
+        const { id } = req.params;
+        const { type, title, reading_text } = req.body;
+
+        const resource = await resourcesService.editResource( id, type, title, reading_text, req.file );
+        
+        res.status(200).json({url: resource});
+
+
+    } catch (error) {
+        next(error);
+    }
+};
+
 
 module.exports = {
     listenAudio,
     getResourcesBySection,
-    getResourceById    
+    getResourceById,
+    editResource
 }

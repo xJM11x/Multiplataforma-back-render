@@ -51,8 +51,28 @@ const getResourcesBySection = async (itemsPerPage, page, search, language, secti
     return sections;
 }
 
+const editResource = async (id, type, title, readingText = "", file) => {
+    if (type === "audio") {
+        if (!file) {
+            return res.status(400).json({
+                message: "Audio file is required"
+            });
+        }
+
+        audioUrl = `/audio/${file.filename}`;
+    }
+    console.log(audioUrl);
+    
+    const resource = await resourcesRepository.editResource(id, type, title, readingText, audioUrl);
+
+    if(resource){
+        return audioUrl;
+    }
+}
+
 module.exports = {
     listenAudio,
     getResourcesBySection,
-    getResourceById
+    getResourceById,
+    editResource
 }

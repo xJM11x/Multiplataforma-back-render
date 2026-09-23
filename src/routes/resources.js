@@ -1,6 +1,7 @@
 const { Router } = require("express")
 const { examsController, resourcesController } = require("../controllers")
-const { checkHasTeacherPrivileges, checkUserToken, checkHasAdminPrivileges } = require("../middlewares")
+const { checkHasTeacherPrivileges, checkUserToken, checkHasAdminPrivileges } = require("../middlewares");
+const upload = require("../middlewares/multer");
 
 const router = Router()
 
@@ -25,6 +26,12 @@ router.get('/:resourceId',
     checkUserToken,
     checkHasTeacherPrivileges,
     resourcesController.getResourceById
+);
+
+router.put(
+    "/replace/:id",
+    upload.single("audio"),
+    resourcesController.editResource
 );
 
 module.exports = router;

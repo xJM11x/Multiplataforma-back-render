@@ -1,6 +1,9 @@
 const pool = require("../db");
 const { NotFoundError } = require("../utils/errors");
 
+/**
+ * Verifica si se escucho el audio
+ */
 const updateAudio = async (attemptId, audioId) => {
     const result = await pool.query(
         `
@@ -122,10 +125,32 @@ const getResourcesBySection = async (
     };
 };
 
+const editResource = async (id, type, title, readingText, audioUrl) => {
+    const res = await pool.query(
+        `
+        UPDATE resources
+        SET
+            title = $1,
+            type = $2,
+            url = $3,
+            reading_text = $4
+        WHERE id = $5
+        `,
+        [
+            title,
+            type,
+            type === "audio" ? audioUrl : null,
+            type === "text" ? readingText : null,
+            id
+        ]
+    );
 
+    return res.rowCount > 0;
+}
 
 module.exports = {
     updateAudio,
     getResourcesBySection,
-    getResourceById
+    getResourceById,
+    editResource
 }

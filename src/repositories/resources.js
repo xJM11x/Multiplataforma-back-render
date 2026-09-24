@@ -45,6 +45,7 @@ const getResourcesBySection = async (
     language,
     section
 ) => {
+
     const offset = (page - 1) * itemsPerPage;
 
     const values = [];
@@ -60,28 +61,37 @@ const getResourcesBySection = async (
         conditions.push(`r.language = $${values.length}`);
     }
 
-    if (section) {
-        values.push(section);
-        conditions.push(`q.section = $${values.length}`);
-    }
-
     const where = conditions.length
         ? `WHERE ${conditions.join(" AND ")}`
         : "";
 
+    let joinCondition = "";
+
+    if (section) {
+        values.push(section);
+        joinCondition = `AND q.section = $${values.length}`;
+    }
+
+    // COUNT
     const totalResult = await pool.query(
         `
-        SELECT COUNT(DISTINCT r.id) AS total_items
+        SELECT COUNT(*) AS total_items
         FROM resources r
+
         LEFT JOIN questions q
             ON q.resource_id = r.id
-        ${where};
+            ${joinCondition}
+
+        ${where}
+
+        GROUP BY r.id;
         `,
         values
     );
 
-    const totalItems = Number(totalResult.rows[0].total_items);
+    const totalItems = totalResult.rowCount;
 
+    // Pagination
     const paginationValues = [...values];
 
     paginationValues.push(itemsPerPage);
@@ -90,22 +100,25 @@ const getResourcesBySection = async (
     paginationValues.push(offset);
     const offsetIndex = paginationValues.length;
 
+    // Resources
     const result = await pool.query(
         `
-        SELECT 
+        SELECT
             r.id,
             r.type,
             r.title,
             r.language,
             COUNT(q.id) AS total_questions
+
         FROM resources r
 
         LEFT JOIN questions q
             ON q.resource_id = r.id
+            ${joinCondition}
 
         ${where}
 
-        GROUP BY 
+        GROUP BY
             r.id,
             r.type,
             r.title,
@@ -148,9 +161,36 @@ const editResource = async (id, type, title, readingText, audioUrl) => {
     return res.rowCount > 0;
 }
 
+const addResource = async (type, title, readingText, audioUrl, section, language) => {    
+    const res = await pool.query(
+        `
+        INSERT INTO resources (
+            title,
+            type,
+            url,
+            reading_text,
+            section,
+            language
+        )
+        VALUES ($1, $2, $3, $4, $5, $6)
+        `,
+        [
+            title,
+            type,
+            type === "audio" ? audioUrl : null,
+            type === "text" ? readingText : null,
+            section,
+            language            
+        ]
+    );
+
+    return res.rowCount > 0;
+}
+
 module.exports = {
     updateAudio,
     getResourcesBySection,
     getResourceById,
-    editResource
+    editResource,
+    addResource
 }

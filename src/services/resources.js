@@ -1,4 +1,5 @@
 const { resourcesRepository, examRepository } = require("../repositories");
+const { checkLanguage } = require("../utils/check");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
 const listenAudio = async (attemptId, audioId, studentId) => {
@@ -52,6 +53,7 @@ const getResourcesBySection = async (itemsPerPage, page, search, language, secti
 }
 
 const editResource = async (id, type, title, readingText = "", file) => {
+    let audioUrl = "";
     if (type === "audio") {
         if (!file) {
             return res.status(400).json({
@@ -61,18 +63,54 @@ const editResource = async (id, type, title, readingText = "", file) => {
 
         audioUrl = `/audio/${file.filename}`;
     }
-    console.log(audioUrl);
     
     const resource = await resourcesRepository.editResource(id, type, title, readingText, audioUrl);
 
-    if(resource){
-        return audioUrl;
+    if(resource && audioUrl){
+        return {
+            url: audioUrl,
+            status: "Succesfull"
+        };
+    }
+    
+    return {
+        status: "Succesfull"
     }
 }
+
+const addResource = async (type, title, readingText = "", file, section, language) => {
+    if(!checkLanguage(language)){
+        throw new BadRequestError("Select a correct language");
+    }
+    let audioUrl = "";
+    if (type === "audio") {
+        if (!file) {
+            return res.status(400).json({
+                message: "Audio file is required"
+            });
+        }
+
+        audioUrl = `/audio/${file.filename}`;
+    }    
+    const resource = await resourcesRepository.addResource(type, title, readingText, audioUrl, section, language);
+
+    if(resource && audioUrl){
+        return {
+            url: audioUrl,
+            status: "Succesfull"
+        };
+    }
+    
+    return {
+        status: "Succesfull"
+    }
+}
+
 
 module.exports = {
     listenAudio,
     getResourcesBySection,
     getResourceById,
-    editResource
+    editResource,
+    addResource
 }

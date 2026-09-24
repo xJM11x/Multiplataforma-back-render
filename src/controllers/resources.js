@@ -60,7 +60,21 @@ const editResource = async (req, res) => {
 
         const resource = await resourcesService.editResource( id, type, title, reading_text, req.file );
         
-        res.status(200).json({url: resource});
+        res.status(200).json(resource);
+
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+const addResource = async (req, res, next) => {
+    try {        
+        const { type, title, reading_text, section, language } = req.body;
+
+        const resource = await resourcesService.addResource( type, title, reading_text, req.file, section, language );
+        
+        res.status(201).json(resource);
 
 
     } catch (error) {
@@ -73,5 +87,6 @@ module.exports = {
     listenAudio,
     getResourcesBySection,
     getResourceById,
-    editResource
+    editResource,
+    addResource
 }

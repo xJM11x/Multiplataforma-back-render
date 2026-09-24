@@ -34,4 +34,11 @@ router.put(
     resourcesController.editResource
 );
 
+router.post(
+    "/add",
+    upload.single("audio"),
+    resourcesController.addResource
+);
+
+
 module.exports = router;

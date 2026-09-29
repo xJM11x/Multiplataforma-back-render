@@ -93,9 +93,28 @@ const editQuestion = async (req, res, next) =>  {
     }
 }
 
+const addQuestion = async (req, res, next) =>  {
+    try {
+        const { question, language, type, description, section, options } = req?.body;
+
+        const status = await questionsService.addQuestion({ question, language, type, description, section, options });
+
+        if(status?.id){
+            res.json({message: "Question added successfully"})
+        }        
+        else{
+            throw new BadRequestError("Error updating question");
+        }        
+    }
+    catch(error){
+        next(error);
+    }
+}
+
 module.exports = {
     getAll,        
     getQuestionsPerSection,
     editQuestion,
-    getBySectionAndResource
+    getBySectionAndResource,
+    addQuestion
 }

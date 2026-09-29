@@ -41,5 +41,11 @@ router.put('/:id',
     questionsController.editQuestion
 )
 
+router.post('/add',
+    checkUserToken,
+    checkHasAdminPrivileges,
+    questionsController.addQuestion
+)
+
 
 module.exports = router;

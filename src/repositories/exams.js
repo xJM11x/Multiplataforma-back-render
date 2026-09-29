@@ -546,7 +546,11 @@ const getExamAttemptForStudent = async (groupExamId, studentId) => {
 }
 
 
-
+/**
+ * Suma los puntos de las preguntas por seccion
+ * @param {*} attemptId 
+ * @returns 
+ */
 const qualifyExam = async (attemptId) => {
     const result = await pool.query(
         `

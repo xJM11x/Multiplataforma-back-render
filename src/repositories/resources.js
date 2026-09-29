@@ -61,6 +61,11 @@ const getResourcesBySection = async (
         conditions.push(`r.language = $${values.length}`);
     }
 
+    if (section) {
+        values.push(section);
+        conditions.push(`r.section = $${values.length}`);
+    }
+
     const where = conditions.length
         ? `WHERE ${conditions.join(" AND ")}`
         : "";
@@ -71,7 +76,7 @@ const getResourcesBySection = async (
         values.push(section);
         joinCondition = `AND q.section = $${values.length}`;
     }
-
+    
     // COUNT
     const totalResult = await pool.query(
         `
@@ -132,6 +137,35 @@ const getResourcesBySection = async (
         paginationValues
     );
 
+    console.log( `
+        SELECT
+            r.id,
+            r.type,
+            r.title,
+            r.language,
+            COUNT(q.id) AS total_questions
+
+        FROM resources r
+
+        LEFT JOIN questions q
+            ON q.resource_id = r.id
+            ${joinCondition}
+
+        ${where}
+
+        GROUP BY
+            r.id,
+            r.type,
+            r.title,
+            r.language
+
+        ORDER BY r.id
+
+        LIMIT $${limitIndex}
+        OFFSET $${offsetIndex};
+        `,
+        paginationValues)
+    
     return {
         data: result.rows,
         totalItems

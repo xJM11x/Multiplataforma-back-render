@@ -404,6 +404,74 @@ const editQuestion = async (id, data) => {
     }
 };
 
+const addQuestion = async (data) => {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        // Actualizar pregunta
+        const questionResult = await client.query(
+            `
+            INSERT INTO questions (
+                description,
+                language,
+                question,
+                section,
+                resource_id,
+                type
+            )
+            VALUES($1, $2, $3, $4, $5, $6)                             
+            RETURNING *
+            `,
+            [
+                data?.description,
+                data?.language,
+                data?.question,
+                data?.section,
+                data?.resourceId,
+                data?.type,                
+            ]
+        );
+
+        if (questionResult.rowCount === 0) {
+            throw new NotFoundError("Error");
+        }
+
+        // Actualizar opciones
+        for (const option of data?.options) {
+            await client.query(
+                `
+                INSERT INTO question_options (
+                    text,
+                    img_url,
+                    is_correct,
+                    question_id
+                )
+                VALUES($1, $2, $3, $4)
+                `,
+                [
+                    option?.text,
+                    option?.img_url,
+                    option?.is_correct,                    
+                    questionResult.rows[0]?.id
+                ]
+            );
+        }
+
+        await client.query("COMMIT");
+
+        return questionResult.rows[0];
+
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+};
+
+
 module.exports = {
     getQuestionsBySection,
     getQuestionsBySectionAndSet,
@@ -412,5 +480,5 @@ module.exports = {
     addQuestionToStudentExam,
     getAll,
     editQuestion,
-    
+    addQuestion
 }

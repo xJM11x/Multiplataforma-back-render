@@ -405,6 +405,33 @@ const editQuestion = async (id, data) => {
 };
 
 const addQuestion = async (data) => {
+    const questionResult = await pool.query(
+        `
+        INSERT INTO questions (
+            description,
+            language,
+            question,
+            section,
+            resource_id,
+            type
+        )
+        VALUES($1, $2, $3, $4, $5, $6)                             
+        RETURNING *
+        `,
+        [
+            data?.description,
+            data?.language,
+            data?.question,
+            data?.section,
+            data?.resourceId,
+            data?.type            
+        ]
+    );
+
+    return questionResult.rows[0];
+}
+
+const addMultipleAnswerQuestion = async (data) => {
     const client = await pool.connect();
 
     try {
@@ -480,5 +507,6 @@ module.exports = {
     addQuestionToStudentExam,
     getAll,
     editQuestion,
-    addQuestion
+    addQuestion,
+    addMultipleAnswerQuestion
 }

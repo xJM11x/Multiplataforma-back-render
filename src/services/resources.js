@@ -13,9 +13,7 @@ const listenAudio = async (attemptId, audioId, studentId) => {
         throw new NotFoundError('Exam not found!');
     }
 
-    const audioListen = await resourcesRepository.updateAudio(attemptId, audioId);
-    
-    console.log(audioListen);
+    const audioListen = await resourcesRepository.updateAudio(attemptId, audioId);    
 
     if(audioListen.plays >= 2){
            

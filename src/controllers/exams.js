@@ -222,9 +222,7 @@ const answerQuestion = async (req, res, next) => {
 
 const startSection = async (req, res, next) => {  
   const { attemptId, section } = req.params;
-  const { id: studentId } = req.user;
-
-  console.log(section);
+  const { id: studentId } = req.user;  
 
   try{
     const sectionResponse = await examsService.startSection(attemptId,studentId,section);

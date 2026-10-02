@@ -770,8 +770,6 @@ const getStudentsByExam = async (
 
 
 const createExam = async (sections, title, language, teacherId) => {
-    console.log(sections);
-
     const result = await pool.query(
         'INSERT INTO exams (sections, title, language, teacher_id) VALUES ($1, $2, $3, $4) RETURNING *',
         [JSON.stringify(sections), title, language, teacherId]
@@ -866,7 +864,6 @@ const getExpiredSections = async () => {
 const createAttemptSections = async (attemptId, sections) => {
 
     for (const section of sections) {
-        console.log(section)
         await pool.query(
             `
             INSERT INTO exam_attempt_sections (

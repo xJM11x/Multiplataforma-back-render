@@ -137,34 +137,6 @@ const getResourcesBySection = async (
         paginationValues
     );
 
-    console.log( `
-        SELECT
-            r.id,
-            r.type,
-            r.title,
-            r.language,
-            COUNT(q.id) AS total_questions
-
-        FROM resources r
-
-        LEFT JOIN questions q
-            ON q.resource_id = r.id
-            ${joinCondition}
-
-        ${where}
-
-        GROUP BY
-            r.id,
-            r.type,
-            r.title,
-            r.language
-
-        ORDER BY r.id
-
-        LIMIT $${limitIndex}
-        OFFSET $${offsetIndex};
-        `,
-        paginationValues)
     
     return {
         data: result.rows,

@@ -13,10 +13,30 @@ const editQuestion = async (id, data) => {
     if(!id){
         throw new NotFoundError("Question not found");
     }
-    if(data?.options.length < 4){
-        throw new BadRequestError("You need add 4 options");
-    }
-    if(!data?.question || !data?.section || data?.section){
+
+    if(data?.section != 3 && data?.section != 4){
+        var isCorrect = 0;
+
+        if(data?.options.length < 4){
+            throw new BadRequestError("You need add 4 options");
+        }
+
+        for(const option of data?.options){
+            if(!option?.text){
+                throw new BadRequestError("Option in a wrong format");
+            }
+            if(option?.is_correct){
+                isCorrect = isCorrect + 1;
+            }
+        }
+
+        if(isCorrect != 1){
+            throw new BadRequestError("The questions must have one correct answer.");
+        }
+    }    
+
+
+    if(!data?.question || !data?.section){
         throw new BadRequestError("Fill all the fields");
     }    
 
@@ -26,28 +46,41 @@ const editQuestion = async (id, data) => {
 }
 
 const addQuestion = async (data) => {    
-    if(data?.options.length < 4){
-        throw new BadRequestError("You need add 4 options");
-    }
+
     if(!data?.question || !data?.section || !data?.type || !data?.language){
         throw new BadRequestError("Fill all the fields");
     }    
 
-    var isCorrect = 0;
-    for(const option of data?.options){
-        if(!option?.text){
-            throw new BadRequestError("Option in a wrong format");
+    let question;
+
+    console.log(data);
+
+    if(data?.section != 3 && data?.section != 4){
+        var isCorrect = 0;
+
+        if(data?.options.length < 4){
+            throw new BadRequestError("You need add 4 options");
         }
-        if(option?.is_correct){
-            isCorrect = isCorrect + 1;
+
+        for(const option of data?.options){
+            if(!option?.text){
+                throw new BadRequestError("Option in a wrong format");
+            }
+            if(option?.is_correct){
+                isCorrect = isCorrect + 1;
+            }
         }
+
+        if(isCorrect != 1){
+            throw new BadRequestError("The questions must have one correct answer.");
+        }
+        
+        question = await questionsRepository.addMultipleAnswerQuestion(data);
+    }
+    else{
+        question = await questionsRepository.addQuestion(data);
     }
 
-    if(isCorrect != 1){
-        throw new BadRequestError("The questions must have one correct answer.");
-    }
-
-    const question = await questionsRepository.addQuestion(data);
     
     return question;
 }

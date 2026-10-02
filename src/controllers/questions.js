@@ -95,9 +95,9 @@ const editQuestion = async (req, res, next) =>  {
 
 const addQuestion = async (req, res, next) =>  {
     try {
-        const { question, language, type, description, section, options } = req?.body;
+        const { question, language, type, description, section, options, resourceId } = req?.body;
 
-        const status = await questionsService.addQuestion({ question, language, type, description, section, options });
+        const status = await questionsService.addQuestion({ question, language, type, description, section, options, resourceId });
 
         if(status?.id){
             res.json({message: "Question added successfully"})

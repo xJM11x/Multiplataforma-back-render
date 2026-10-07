@@ -210,8 +210,10 @@ const answerQuestion = async (req, res, next) => {
   const {attemptId, questionId, answerId, text} = req.body;
   const { id:studentId } = req.user;
 
+
+  
   try{
-    const examAttempt = await examsService.answerQuestion( studentId, attemptId, questionId, answerId, text);      
+    const examAttempt = await examsService.answerQuestion( studentId, attemptId, questionId, answerId, text, req.file);      
 
     return res.status(200).json(examAttempt);
   }

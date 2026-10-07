@@ -253,8 +253,7 @@ const getQuestionsForStudent = async (studentId, attemptId, itemsPerPage) => {
 
     if(!examAttempt) throw new NotFoundError("ExamAttempt not found");
 
-    const questions = await examRepository.getQuestionsForStudent(attemptId, itemsPerPage, examAttempt.last_answered);
-
+    const questions = await examRepository.getQuestionsForStudent(attemptId, itemsPerPage, examAttempt.last_answered);    
     if(!questions){
         throw new BadRequestError("Exam finished");
     }
@@ -272,7 +271,8 @@ const answerQuestion = async (
     attemptId,
     questionId,
     answerId,
-    text
+    text,
+    file
 ) => {
 
     const examAttempt = await examRepository.getExamAttempt(
@@ -374,6 +374,17 @@ const answerQuestion = async (
         );
     }
 
+    let audioUrl = "";
+
+    // Verificar si se envio el audio
+    if (section == 4) {
+        if (file) {
+            audioUrl = `/audio/${file.filename}`;
+        }        
+        else{
+            throw NotFoundError("You need to send an audio")
+        }
+    }
 
     // Guardar respuesta
     const answer =
@@ -381,7 +392,8 @@ const answerQuestion = async (
             attemptId,
             questionId,
             answerId,
-            text
+            text,
+            audioUrl
         );
 
 

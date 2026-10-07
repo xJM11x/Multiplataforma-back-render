@@ -30,13 +30,13 @@ router.get('/:resourceId',
 
 router.put(
     "/replace/:id",
-    upload.single("audio"),
+    upload.uploadResource.single("audio"),
     resourcesController.editResource
 );
 
 router.post(
     "/add",
-    upload.single("audio"),
+    upload.uploadResource.single("audio"),
     resourcesController.addResource
 );
 

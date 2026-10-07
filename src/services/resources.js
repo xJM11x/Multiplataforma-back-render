@@ -51,20 +51,24 @@ const getResourcesBySection = async (itemsPerPage, page, search, language, secti
 }
 
 const editResource = async (id, type, title, readingText = "", file) => {
-    let audioUrl = "";
-    if (type === "audio") {
-        if (!file) {
-            return res.status(400).json({
-                message: "Audio file is required"
-            });
-        }
 
-        audioUrl = `/audio/${file.filename}`;
+    const resource = resourcesRepository.getResourceById(id);
+
+    if(!resource){
+        throw new NotFoundError("Resource not found");
     }
     
-    const resource = await resourcesRepository.editResource(id, type, title, readingText, audioUrl);
 
-    if(resource && audioUrl){
+    let audioUrl = resource.url;
+    if (type === "audio") {
+        if (file) {
+            audioUrl = `/audio/${file.filename}`;
+        }        
+    }
+    
+    const newResource = await resourcesRepository.editResource(id, type, title, readingText, audioUrl);
+
+    if(newResource && audioUrl){
         return {
             url: audioUrl,
             status: "Succesfull"

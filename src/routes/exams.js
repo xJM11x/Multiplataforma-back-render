@@ -1,6 +1,7 @@
 const { Router } = require("express")
 const { examsController } = require("../controllers")
 const { checkHasTeacherPrivileges, checkUserToken, checkHasAdminPrivileges } = require("../middlewares")
+const upload = require("../middlewares/multer");
 
 const router = Router()
 
@@ -115,6 +116,7 @@ router.get('/data/group/:groupId',
 // Resolver pregunta
 router.put('/question/answer',
   checkUserToken,
+  upload.uploadAnswer.single("audio"),
   examsController.answerQuestion
 )
 

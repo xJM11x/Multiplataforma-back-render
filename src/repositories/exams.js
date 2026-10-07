@@ -295,6 +295,8 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, lastAnswered = 0)
         `,
         [attemptId]
     );        
+
+    console.log(sectionData.rows[0]);
     
     if(sectionData.rowCount == 0){
         return false;
@@ -340,7 +342,7 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, lastAnswered = 0)
         LEFT JOIN resources r
             ON r.id = q.resource_id
 
-        JOIN question_options qo
+        LEFT JOIN question_options qo
             ON qo.question_id = q.id
 
         WHERE eq.attempt_id = $1
@@ -426,35 +428,61 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, lastAnswered = 0)
     };
 };
 
-const answerQuestion = async (attemptId, questionId, answerId, text) => {
+const answerQuestion = async (
+    attemptId,
+    questionId,
+    answerId,
+    text,
+    audioUrl
+) => {
 
     if (answerId && text) {
-        throw new Error("Solo puedes responder con opción o texto, no ambos");
+        throw new Error("You can only answer with an option or text");
     }
+
+    const optionId = answerId === "" || answerId == null
+        ? null
+        : Number(answerId);
+
+    const answerText = text === "" || text == null
+        ? null
+        : text;
+
+    const answerUrl = audioUrl === "" || audioUrl == null
+        ? null
+        : audioUrl;
 
     const result = await pool.query(
         `
         INSERT INTO exam_answers 
-        (attempt_id, question_id, option_id, answer_text) 
-        VALUES ($1, $2, $3, $4)
+        (
+            attempt_id,
+            question_id,
+            option_id,
+            answer_text,
+            answer_url
+        ) 
+        VALUES ($1, $2, $3, $4, $5)
 
         ON CONFLICT (attempt_id, question_id)
         DO UPDATE SET
             option_id = EXCLUDED.option_id,
-            answer_text = EXCLUDED.answer_text
+            answer_text = EXCLUDED.answer_text,
+            answer_url = EXCLUDED.answer_url
 
         RETURNING *
         `,
         [
             attemptId,
             questionId,
-            answerId ?? null,
-            text ?? null
+            optionId,
+            answerText,
+            answerUrl
         ]
     );
 
     return result.rows[0];
-}
+};
 
 const getExamQuestion = async (attemptId, questionId) => {
     const result = await pool.query(

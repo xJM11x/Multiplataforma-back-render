@@ -21,12 +21,19 @@ app.use('/audio', express.static(path.join(__dirname, 'audios')));
 
 app.use((err, req, res, next) => {
 
+    if (err.code === "23505") {
+        return res.status(409).json({
+            message: "The record already exists"
+        });
+    }
+    
     res.status(err.statusCode || 500).json({
         error: true,
         message: err.message
     });
 
 });
+
 //////////////////////////////////////////////////
 
 module.exports = app; // Exporta app para poder ser utilizado en los demas archivos

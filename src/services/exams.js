@@ -32,6 +32,7 @@ const generateToStudent = async (studentId, groupExamId) => {
         studentId,
         groupExamId
     );
+    
     if (!exam) {
         throw new NotFoundError("Exam not found!");
     }

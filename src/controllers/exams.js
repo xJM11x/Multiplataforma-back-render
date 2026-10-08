@@ -9,8 +9,8 @@ const generateToStudent = async (req,res,next) => {
 
       return res.status(201).json(exam);
   } 
-  catch (error) {
-      next(error)  
+  catch (error) {      
+      next({...error, code: error.code || 500, message: "Error generating exam for student"});  
   }
 }
 

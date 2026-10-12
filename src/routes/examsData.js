@@ -1,5 +1,5 @@
 const { Router } = require("express")
-const { checkUserToken } = require("../middlewares");
+const { checkUserToken, checkHasTeacherPrivileges } = require("../middlewares");
 const { examsDataController } = require("../controllers");
 
 const router = Router()
@@ -10,6 +10,19 @@ const router = Router()
 router.get('/last-exams',
     checkUserToken,
     examsDataController.getLastExam    
+)
+
+router.get('/pending-reviews',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    examsDataController.getPendingReviews
+)
+
+
+router.post('/assigned-exams',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    examsDataController.getAssignedExams
 )
 
 module.exports = router;

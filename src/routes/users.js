@@ -16,7 +16,7 @@ router.post('/create',
     usersController.create
 )
 
-router.post('/students', 
+router.post('/students',
     checkUserToken,
     checkHasTeacherPrivileges,
     usersController.getAllStudents

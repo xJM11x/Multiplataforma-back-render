@@ -286,6 +286,7 @@ const getAssignedExams = async (
                 g.name AS group_name,
                 ge.user_id AS assigned_user_id,
                 ge.career_id,
+                c.name AS career_name,
                 ge.available_from,
                 ge.available_until,
                 ge.max_attempts,
@@ -298,6 +299,8 @@ const getAssignedExams = async (
                 ON g.id = ge.group_id
             LEFT JOIN pending p
                 ON p.group_exam_id = ge.id
+            LEFT JOIN careers c
+                ON c.id = ge.career_id
             ${whereClause}
         )
     `;

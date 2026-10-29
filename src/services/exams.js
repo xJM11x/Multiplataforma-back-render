@@ -1,4 +1,4 @@
-const { questionsRepository, groupsRepository, usersRepository, levelsRepository, examRepository } = require("../repositories");
+const { questionsRepository, groupsRepository, usersRepository, levelsRepository, examRepository, examsDataRepository } = require("../repositories");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
 /**
@@ -473,7 +473,14 @@ const finish = async (attempt) => {
         sectionScores
     );
 
+    const pendingSections = await qualifyPendingSections(attempt);
+
+
+    const totalSections = [...sections, ...pendingSections.sections];
+
     const exam = await examRepository.getExamByGroupExam(attempt.group_exam_id);    
+
+    console.log(exam);
 
     // Obtener score total
     const totalScore =
@@ -481,25 +488,34 @@ const finish = async (attempt) => {
             attempt.id
         );    
 
+    // De las secciones 3 y 4
+    const totalScoreOther =
+        await examRepository.getAttemptTotalScoreManualAns(
+            attempt.id
+        ) | 0;
+
     let levels = await levelsRepository.getAll();
 
     if(exam.language === "fr"){
         if(levels?.french?.length > 0){
             levels = levels.french;
         }
-        else{
+        else{            
             throw new NotFoundError("No levels found for French");
-        }
-        
-    }
+
+        }                
+    }    
     else if(exam.language === "en"){
         if(levels?.english?.length > 0){
             levels = levels.english;
         }
         else{
             throw new NotFoundError("No levels found for English");
+                    
+
         }
     }
+
 
     const sectionLevels = {};
 
@@ -507,13 +523,13 @@ const finish = async (attempt) => {
  
     let totalLevel = "A1";
 
-    if (levels?.length > 0 && sections?.length > 0) {
+    if (levels?.length > 0 && totalSections?.length > 0) {
 
-        for (const section of sections) {
+        for (const section of totalSections) {
 
             let scorePercentage = 0;
 
-            if(section.totalQuestions != 0){
+            if(section.total_questions != 0){
                 scorePercentage = (section.score * 100) / section.total_questions;                
             }
             else{
@@ -540,10 +556,10 @@ const finish = async (attempt) => {
     // Marcar examen como terminado
     const result =
         await examRepository.updateAttempt(
-            sectionScores,
+            [...sectionScores, ...pendingSections?.sectionScores],
             attempt.id,
             attempt.totalQuestions,
-            totalScore,
+            totalScore + totalScoreOther,
             sectionLevels                       
         );
     
@@ -691,6 +707,50 @@ const startSection = async (attemptId, studentId, section) => {
     return attemptSection;
 };
 
+
+const qualifyPendingSections = async (attempt) => {
+    // Calificar cada sección
+    const sectionScores =
+        await examRepository.qualifyPendingSections(attempt.id);
+
+    // Guardar score de cada sección
+    const sections = await examRepository.updateSectionScores(
+        attempt.id,
+        sectionScores
+    );
+
+    return {
+        sections,
+        sectionScores
+    };
+}
+
+
+
+const qualifyQuestion = async (score, questionId, attemptId) => {
+    const attempt = await examRepository.getExamAttemptById(attemptId);
+    
+    if (!attempt) {
+        throw new NotFoundError("Exam attempt not found");
+    }
+
+    const totalPending = await questionsRepository.getPendingAnswers(attemptId);
+
+    const qualified = await examRepository.qualifyQuestion(score, questionId, attemptId);
+        
+    if(totalPending < 1){
+        try{            
+            attempt.is_completed = false;
+            await finish(attempt);
+        }
+        catch(error){            
+            throw new NotFoundError(error);
+        }        
+    }
+    
+    return qualified;
+}
+
 module.exports = {
   generateToStudent,
   assignToGroup,
@@ -711,5 +771,6 @@ module.exports = {
   checkExpiredAttempts,
   checkExpiredSections,
   startSection,
-  assignTo
+  assignTo,
+  qualifyQuestion
 }

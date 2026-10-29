@@ -47,5 +47,14 @@ router.post('/add',
     questionsController.addQuestion
 )
 
+/**
+ * Obtener las preguntas que respondio el estudiante
+ */
+router.post('/answers',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    questionsController.getStudentAnswers
+);
+
 
 module.exports = router;

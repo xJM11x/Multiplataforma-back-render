@@ -1,0 +1,54 @@
+const paginateQuery = async ({
+    pool,
+    query,
+    countQuery,
+    values = [],
+    page = 1,
+    itemsPerPage = 10
+}) => {
+    // Validar paginación
+    page = Math.max(1, parseInt(page, 10) || 1);
+    itemsPerPage = Math.min(
+        100,
+        Math.max(1, parseInt(itemsPerPage, 10) || 10)
+    );
+
+    const offset = (page - 1) * itemsPerPage;
+
+    // Agregar LIMIT y OFFSET a los parámetros existentes
+    const limitIndex = values.length + 1;
+    const offsetIndex = values.length + 2;
+
+    const dataQuery = `
+        ${query}
+        LIMIT $${limitIndex}
+        OFFSET $${offsetIndex}
+    `;
+
+    // Ejecutar ambas consultas
+    const [dataResult, countResult] = await Promise.all([
+        pool.query(dataQuery, [
+            ...values,
+            itemsPerPage,
+            offset
+        ]),
+        pool.query(countQuery, values)
+    ]);
+
+    const totalItems = Number(
+        countResult.rows[0]?.total_items ?? 0
+    );
+
+    return {
+        success: true,
+        data: dataResult.rows,
+        page,
+        itemsPerPage,
+        totalItems,
+        totalPages: Math.ceil(totalItems / itemsPerPage),
+        hasNextPage: page < Math.ceil(totalItems / itemsPerPage),
+        hasPreviousPage: page > 1        
+    };
+};
+
+module.exports = { paginateQuery };

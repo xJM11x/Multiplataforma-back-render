@@ -18,6 +18,7 @@ app.use(cors({
 app.use('/api', routes);
 
 app.use('/audio', express.static(path.join(__dirname, 'audios')));
+app.use('/audio', express.static(path.join(__dirname, 'audiosAnswers')));
 
 app.use((err, req, res, next) => {
 

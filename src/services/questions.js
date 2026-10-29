@@ -1,4 +1,4 @@
-const { questionsRepository } = require("../repositories");
+const { questionsRepository, examRepository } = require("../repositories");
 const { BadRequestError, NotFoundError } = require("../utils/errors");
 
 const getAll = async (itemsPerPage, page, search, language, section) => {
@@ -90,11 +90,25 @@ const getBySectionAndResource = async (itemsPerPage, page, search, resourceId) =
 
     return questions;
 }
+ 
+const getStudentAnswers = async (attemptId, itemsPerPage, page, pendingAnswers, section) => {
+    const attempt = await examRepository.getExamAttemptById(attemptId);
+
+    if(!attempt){
+        throw new NotFoundError("Exam not found");
+    }
+
+    const questions = await questionsRepository.getStudentAnswers(attemptId, itemsPerPage, page, pendingAnswers, section);
+
+    return questions;
+}
+
 
 module.exports = {
     getAll,
     getQuestionsPerSection,
     editQuestion,
     getBySectionAndResource,
-    addQuestion
+    addQuestion,
+    getStudentAnswers
 }

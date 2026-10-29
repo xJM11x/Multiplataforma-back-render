@@ -1,4 +1,6 @@
-const pool = require("../db")
+const pool = require("../db");
+const { paginateQuery } = require("../helpers/pagination");
+const { BadRequestError } = require("../utils/errors");
 
 const getExamById = async (examId) => {
     const result = await pool.query(
@@ -621,6 +623,37 @@ const qualifyExam = async (attemptId) => {
     return result.rows;
 };
 
+
+const qualifyPendingSections = async (attemptId) => {
+    const result = await pool.query(
+        `
+        SELECT
+            q.section,
+
+            COALESCE(
+                SUM(
+                    eas.score                    
+                ),
+                0
+            ) AS score_per_section        
+        FROM exam_answers eas
+
+        JOIN questions q
+            ON q.id = eas.question_id
+
+        WHERE eas.attempt_id = $1   
+        AND q.section IN (3, 4)       
+
+        GROUP BY q.section
+        ORDER BY q.section;
+        `,
+        [attemptId]
+    );
+    
+
+    return result.rows;
+};
+
 // Espera el resultado de la calificacion de los examenes
 const updateAttempt = async (result, attemptId, totalQuestions, totalScore, sectionLevels) => {    
     const sectionScores = {};
@@ -675,75 +708,115 @@ const updateSectionScores = async (attemptId, scores) => {
 };
 
 
+
 const getStudentsByExam = async (
-    examId,
-    itemsPerPage,
-    page,
-    orderBy,
-    completed,
+    groupExamId,
+    itemsPerPage = 10,
+    page = 1,
+    orderBy = "lastname",
+    pendingReview,
     search
 ) => {
+    page = Math.max(1, parseInt(page, 10) || 1);
 
     const orderMap = {
-        "lastname": "u.last_name ASC",
+        lastname: "u.last_name ASC",
         "-lastname": "u.last_name DESC",
-        "name": "u.name ASC",
+        name: "u.name ASC",
         "-name": "u.name DESC",
-        "plate": "u.plate ASC",
+        plate: "u.plate ASC",
         "-plate": "u.plate DESC",
-        "score": "ea.score ASC",
-        "-score": "ea.score DESC"
+        score: "ea.score ASC NULLS LAST",
+        "-score": "ea.score DESC NULLS LAST"
     };
 
-    const ordered = orderMap[orderBy] || "u.last_name ASC";
+    const ordered = orderMap[orderBy] || orderMap.lastname;
 
-    let filters = "";
-    let values = [];
-    let paramIndex = 1;
+    const values = [groupExamId];
+    const conditions = [];
+    let paramIndex = 2;
 
-    if (search) {
-        filters += `
-            AND (
-                u.name ILIKE $${paramIndex} OR
-                u.last_name ILIKE $${paramIndex} OR
-                u.plate ILIKE $${paramIndex}
+    // Búsqueda por nombre, apellido o matrícula
+    if (search?.trim()) {
+        values.push(`%${search.trim()}%`);
+
+        conditions.push(`
+            (
+                u.name ILIKE $${paramIndex}
+                OR u.last_name ILIKE $${paramIndex}
+                OR u.plate ILIKE $${paramIndex}
             )
-        `;
+        `);
 
-        values.push(`%${search}%`);
         paramIndex++;
     }
 
-    if (completed === "true") {
-        completed = true;
-    } else if (completed === "false") {
-        completed = false;
+    // Normalizar el filtro de revisión
+    if (pendingReview === "true") pendingReview = true;
+    if (pendingReview === "false") pendingReview = false;
+
+    if (typeof pendingReview === "boolean") {
+        conditions.push(
+            pendingReview
+                ? "COALESCE(pr.pending_answers, 0) > 0"
+                : "COALESCE(pr.pending_answers, 0) = 0"
+        );
     }
 
-    if (isBoolean(completed)) {
+    const whereFilters = conditions.length
+        ? `AND ${conditions.join(" AND ")}`
+        : "";
 
-        if (completed === false) {
-            filters += `
-                AND ea.is_completed IS NOT TRUE
-            `;
-        } else {
-            filters += `
-                AND ea.is_completed = $${paramIndex}
-            `;
+    const fromJoins = `
+        FROM group_exams ge
 
-            values.push(true);
-            paramIndex++;
-        }
-    }
+        LEFT JOIN group_users gu
+            ON gu.group_id = ge.group_id
+            AND gu.role = 'student'
 
-    values.push(examId);
-    const examIdParam = paramIndex++;
+        JOIN users u
+            ON (
+                u.id = gu.user_id
+                OR u.id = ge.user_id
+            )
+            AND u.role = 'student'
 
-    values.push(itemsPerPage);
-    const limitParam = paramIndex++;
+        LEFT JOIN LATERAL (
+            SELECT
+                att.id,
+                att.score,
+                att.is_completed,
+                att.section_scores
+            FROM exam_attempts att
+            WHERE att.group_exam_id = ge.id
+              AND att.student_id = u.id
+            ORDER BY att.id DESC
+            LIMIT 1
+        ) ea ON TRUE
 
-    values.push(page);
-    const pageParam = paramIndex++;
+        LEFT JOIN LATERAL (
+            SELECT
+                COUNT(ea_review.id)::INTEGER AS pending_answers,
+
+                COALESCE(
+                    ARRAY_AGG(
+                        DISTINCT q.section
+                        ORDER BY q.section
+                    ) FILTER (WHERE q.section IS NOT NULL),
+                    ARRAY[]::INTEGER[]
+                ) AS pending_sections
+
+            FROM exam_answers ea_review
+
+            JOIN questions q
+                ON q.id = ea_review.question_id
+
+            WHERE ea_review.attempt_id = ea.id
+              AND ea.is_completed = TRUE
+              AND q.section IN (3, 4)
+              AND ea_review.review_status = 'pending'
+        ) pr ON TRUE
+    `;
 
     const query = `
         SELECT DISTINCT ON (u.id)
@@ -752,48 +825,50 @@ const getStudentsByExam = async (
             u.last_name,
             u.plate,
 
+            e.id AS exam_id,
+            e.title AS exam_title,
+
             ea.id AS attempt_id,
             ea.score,
             ea.is_completed,
-            ea.section_scores
+            ea.section_scores,
 
-        FROM group_exams ge
+            COALESCE(pr.pending_answers, 0)::INTEGER
+                AS pending_answers,
 
-        LEFT JOIN group_users gu
-            ON gu.group_id = ge.group_id
+            pr.pending_sections,
 
-        JOIN users u
-            ON u.id = gu.user_id
-            OR u.id = ge.user_id
+            (COALESCE(pr.pending_answers, 0) > 0)
+                AS pending_review
 
-        LEFT JOIN LATERAL (
-            SELECT
-                ea.id,
-                ea.score,
-                ea.is_completed,
-                ea.section_scores
-            FROM exam_attempts ea
-            WHERE ea.group_exam_id = ge.id
-              AND ea.student_id = u.id
-            ORDER BY ea.id DESC
-            LIMIT 1
-        ) ea ON TRUE
+        ${fromJoins}
 
-        WHERE ge.exam_id = $${examIdParam}
-        ${filters}
+        JOIN exams e
+            ON e.id = ge.exam_id
+
+        WHERE ge.id = $1
+            ${whereFilters}
 
         ORDER BY u.id, ${ordered}
-
-        LIMIT $${limitParam}
-        OFFSET ($${pageParam} - 1) * $${limitParam};
     `;
 
-    const result = await pool.query(
-        query,
-        values
-    );
+    const countQuery = `
+        SELECT COUNT(DISTINCT u.id)::INTEGER AS total_items
 
-    return result.rows;
+        ${fromJoins}
+
+        WHERE ge.id = $1
+            ${whereFilters}
+    `;
+
+    return paginateQuery({
+        pool,
+        page,
+        itemsPerPage,
+        values,
+        query,
+        countQuery
+    });
 };
 
 
@@ -1046,6 +1121,21 @@ const getAttemptTotalScore = async (attemptId) => {
     return result.rows[0].total_score;
 };
 
+
+const getAttemptTotalScoreManualAns = async (attemptId) => {
+
+    const result = await pool.query(
+        `
+        SELECT COALESCE(SUM(score), 0)::int AS total_score
+        FROM exam_answers
+        WHERE attempt_id = $1
+        `,
+        [attemptId]
+    );
+
+    return result.rows[0].total_score;
+};
+
 const getNextSection = async (attemptId, currentSection) => {
 
     const result = await pool.query(
@@ -1064,7 +1154,36 @@ const getNextSection = async (attemptId, currentSection) => {
     return result.rows[0];
 };
 
+
+const qualifyQuestion = async (score, questionId, attemptId) => {
+    let formattedScore = 0;
+
+    if(isNumber(score)){    
+        formattedScore = score * 0.1;
+    }
+    else{
+        throw new BadRequestError("Send a valid score");
+    }
+    
+    const query = `
+        UPDATE exam_answers
+        SET
+            score = $1,
+            reviewed_at = NOW(),
+            review_status = 'reviewed'
+        WHERE question_id = $2 AND attempt_id = $3
+        RETURNING *
+    `
+    const result = await pool.query(
+        query, [formattedScore, questionId, attemptId]
+    );
+
+
+    return result.rowCount > 0;
+}
+
 const isBoolean = (variable) => typeof variable === "boolean";
+const isNumber = (variable) => typeof variable === "number";
 
 module.exports = {
     getExamById,
@@ -1103,5 +1222,8 @@ module.exports = {
     getExamAttemptById,
     assignToCareer,
     assignToAll,
-    getExamByGroupExam
+    getExamByGroupExam,
+    qualifyQuestion,
+    getAttemptTotalScoreManualAns,
+    qualifyPendingSections
 }

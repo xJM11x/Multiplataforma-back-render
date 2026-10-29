@@ -111,10 +111,28 @@ const addQuestion = async (req, res, next) =>  {
     }
 }
 
+const getStudentAnswers = async (req, res, next) => {
+    try{
+        const {
+            itemsPerPage = 10,
+            page = 1,
+        } = req.query;
+
+        const { attemptId, pendingAnswers, section } = req.body || {};
+
+        const questions = await questionsService.getStudentAnswers(attemptId, itemsPerPage, page, pendingAnswers, section);
+        res.json(questions);
+    }
+    catch(error){
+        next(error);
+    }
+}
+
 module.exports = {
     getAll,        
     getQuestionsPerSection,
     editQuestion,
     getBySectionAndResource,
-    addQuestion
+    addQuestion,
+    getStudentAnswers
 }

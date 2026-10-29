@@ -1,7 +1,7 @@
 const app = require('./app');
 const {PORT} = require('./config/index.js');
 const pool = require('./db.js');
-const { checkExpiredAttempts, checkExpiredSections } = require('./services/exams.js');
+const { checkExpiredSections } = require('./services/exams.js');
 
 const startServer = async () => {
     try{

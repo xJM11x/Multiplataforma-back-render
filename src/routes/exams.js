@@ -127,4 +127,11 @@ router.post(
     examsController.startSection
 );
 
+router.post(
+  '/qualify',
+  checkUserToken,
+  checkHasTeacherPrivileges,
+  examsController.qualifyQuestion
+)
+
 module.exports = router;

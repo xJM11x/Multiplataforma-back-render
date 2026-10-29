@@ -1,3 +1,4 @@
+const { questionsRepository } = require("../Repositories");
 const { examsService } = require("../services")
 
 const generateToStudent = async (req,res,next) => {
@@ -235,6 +236,25 @@ const startSection = async (req, res, next) => {
   }  
 }
 
+const qualifyQuestion = async (req, res, next) => {
+  const {attemptId, questionId, score} = req.body;   
+
+  try{
+    const qualify = await examsService.qualifyQuestion(score, questionId, attemptId);
+    if(!qualify){
+      return res.status(400).json({success: false, message: "No qualified."})
+    }
+    else{
+      return res.status(200).json({success: true});
+    }    
+  }
+  catch(error){
+    next(error);
+  }
+}
+
+
+
 module.exports = {
   generateToStudent,  
   createExam,
@@ -252,5 +272,6 @@ module.exports = {
   answerQuestion,
   getByGroup,
   getCompletedExams,
-  startSection
+  startSection,
+  qualifyQuestion
 }

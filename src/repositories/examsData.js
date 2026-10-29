@@ -340,8 +340,27 @@ const getAssignedExams = async (
     };
 };
 
+const getPendingQuestions = async (attemptId) => {
+    const query = `
+        SELECT 
+        eas.*
+        FROM exam_answers eas
+        
+        JOIN questions q ON
+            q.id = eas.question_id
+
+
+        WHERE eas.attempt_id = $1 AND q.section IN (3,4) AND eas.review_status = 'pending'
+        
+    `
+    const result = await pool.query(query, [attemptId])
+
+    return result.rowCount;
+}
+
 module.exports = {
     getLastExam,
     getPendingReviews,
-    getAssignedExams
+    getAssignedExams,
+    getPendingQuestions
 }

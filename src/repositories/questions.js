@@ -464,6 +464,7 @@ const addMultipleAnswerQuestion = async (data) => {
     }
 };
 
+
 const getStudentAnswers = async (
     attemptId,
     itemsPerPage = 5,
@@ -479,8 +480,6 @@ const getStudentAnswers = async (
         `eq.attempt_id = $1`,
         `eas.id IS NOT NULL`
     ];
-
-    console.log(pendingAnswers);
 
     // Filtrar respuestas pendientes de revisión
     if (pendingAnswers) {

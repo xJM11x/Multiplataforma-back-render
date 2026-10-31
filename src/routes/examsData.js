@@ -25,4 +25,11 @@ router.post('/assigned-exams',
     examsDataController.getAssignedExams
 )
 
+
+router.get('/exam/:attemptId',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    examsDataController.getExamDataByAttempt
+)
+
 module.exports = router;

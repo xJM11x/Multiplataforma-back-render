@@ -218,7 +218,6 @@ const getByGroup = async (groupId) => {
     return result.rows;
 }
 
-//TODO
 const searchExamByStudentAndExam = async (studentId, groupExamId) =>{
     const result = await pool.query(
         `     SELECT            
@@ -297,8 +296,6 @@ const getQuestionsForStudent = async (attemptId, itemsPerPage, lastAnswered = 0)
         `,
         [attemptId]
     );        
-
-    console.log(sectionData.rows[0]);
     
     if(sectionData.rowCount == 0){
         return false;

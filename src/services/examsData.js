@@ -6,6 +6,13 @@ const getLastExam = async (userId) => {
     return exam;
 }
 
+const getExamDataByAttempt = async (attemptId) => {
+    const exam = await examsDataRepository.getExamDataByAttempt(attemptId);
+
+    return exam;
+}
+
 module.exports = {
-    getLastExam
+    getLastExam,
+    getExamDataByAttempt
 }

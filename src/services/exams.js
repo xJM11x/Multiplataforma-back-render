@@ -480,8 +480,6 @@ const finish = async (attempt) => {
 
     const exam = await examRepository.getExamByGroupExam(attempt.group_exam_id);    
 
-    console.log(exam);
-
     // Obtener score total
     const totalScore =
         await examRepository.getAttemptTotalScore(

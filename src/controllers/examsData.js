@@ -75,8 +75,28 @@ const getAssignedExams = async (req, res, next) => {
     }
 };
 
+
+const getExamDataByAttempt = async (req,res,next) => {    
+    try{
+        const { attemptId } = req.params;
+
+        const result = await examsDataService.getExamDataByAttempt(attemptId);
+
+        if(result){
+            return res.status(200).json({
+                success: true,
+                data: result
+            });
+        }
+    }
+    catch(error){
+        next(error);
+    }
+}
+
 module.exports = {
     getLastExam,
     getPendingReviews,
-    getAssignedExams
+    getAssignedExams,
+    getExamDataByAttempt
 }

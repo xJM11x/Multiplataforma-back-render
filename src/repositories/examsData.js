@@ -358,9 +358,36 @@ const getPendingQuestions = async (attemptId) => {
     return result.rowCount;
 }
 
+
+const getExamDataByAttempt = async (attemptId) => {
+    const query = `
+        SELECT
+            u.name,
+            u.last_name,
+            e.title,
+            ea.started_at,
+            ea.finished_at
+
+
+        FROM exam_attempts ea
+
+        JOIN users u
+            ON u.id = ea.student_id
+        JOIN group_exams ge
+            ON ge.id = ea.group_exam_id
+        JOIN exams e
+            ON e.id = ge.exam_id
+        WHERE ea.id = $1    
+    `
+    const result = await pool.query(query, [attemptId]);
+
+    return result.rows[0];
+}
+
 module.exports = {
     getLastExam,
     getPendingReviews,
     getAssignedExams,
-    getPendingQuestions
+    getPendingQuestions,
+    getExamDataByAttempt
 }

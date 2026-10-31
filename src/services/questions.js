@@ -53,8 +53,6 @@ const addQuestion = async (data) => {
 
     let question;
 
-    console.log(data);
-
     if(data?.section != 3 && data?.section != 4){
         var isCorrect = 0;
 

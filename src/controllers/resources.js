@@ -10,7 +10,7 @@ const listenAudio = async (req, res, next) => {
         res.status(201).json(audioListen);
     }
     catch (error) {
-        return res.status(400).json({ status: 400, message: error.message });
+        next(error)        
     }    
 }
 

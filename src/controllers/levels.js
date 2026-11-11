@@ -1,24 +1,24 @@
 const { levelsService } = require("../services");
 
-const getAll = async (req, res) => {    
+const getAll = async (req, res, next) => {
     try {
         const levels = await levelsService.getAll();
         res.json(levels);
     }
     catch(error) {
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error)        
     }
 }
 
 
-const create = async (req, res) => {
+const create = async (req, res, next) => {
     try{
         const { data, type } = req.body;
         const levels = await levelsService.editLevels(type, data);
         res.json(levels);
     }
     catch(error) {
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error)
     }
 }
 

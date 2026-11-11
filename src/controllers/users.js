@@ -1,7 +1,7 @@
 const { usersService } = require('../services')
 
 
-const create = async (req,res) => {
+const create = async (req,res,next) => {
     
     const { plate, name, email, password, passwordConfirmation, lastName, role } = req.body;
 
@@ -23,7 +23,7 @@ const create = async (req,res) => {
         }).status(201).json(formattedCredentials);
     }
     catch (error){
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error)        
     }
 }
 
@@ -35,7 +35,7 @@ const create = async (req,res) => {
  * ?itemsPerPage=10
  * ?orderBy=+lastname
  */
-const getAllStudents = async (req, res) => {
+const getAllStudents = async (req, res, next) => {
     const {        
         itemsPerPage = 10,
         page = 1,
@@ -48,7 +48,7 @@ const getAllStudents = async (req, res) => {
         res.json(students);
     }
     catch (error) {
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error)
     }
 
 }
@@ -61,7 +61,7 @@ const getAllStudents = async (req, res) => {
  * ?itemsPerPage=10
  * ?orderBy=+lastname
  */
-const getAllTeachers = async (req, res) => {
+const getAllTeachers = async (req, res, next) => {
     const {        
         itemsPerPage = 10,
         page = 1,
@@ -75,7 +75,7 @@ const getAllTeachers = async (req, res) => {
         res.json(teachers);
     }
     catch(error) {
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error)
     }
 
 }
@@ -89,7 +89,7 @@ const getAllTeachers = async (req, res) => {
  * ?itemsPerPage=10
  * ?orderBy=+lastname
  */
-const getAllAdmins = async (req, res) => {
+const getAllAdmins = async (req, res, next) => {
     const {        
         itemsPerPage = 10,
         page = 1,
@@ -103,11 +103,11 @@ const getAllAdmins = async (req, res) => {
         res.json(admins);
     } 
     catch(error) {
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error)
     }
 }
 
-const getByPlate = async (req,res) => {
+const getByPlate = async (req,res,next) => {
     const { plate } = req.params
 
     try{
@@ -127,31 +127,31 @@ const getById = async (req, res) => {
     try{
         const user = await usersService.getById(id)
         if (!user){
-            return res.status(404).json({status: 404, message: "User not found"})
+            return res.status(404).json({status: 404, message: "User not found", type:"custom"})
         }
         res.json(user)
     }
     catch(error){
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error)
     }
 
 }
 
-const disableUser = async (req, res) => {
+const disableUser = async (req, res, next) => {
     const { id } = req.params
     try {
         const user = await usersService.disableUser(id)
-        if (!user){
-            return res.status(404).json({status: 404, message: "User not found"})
+        if (!user){            
+            return res.status(404).json({status: 404, message: "User not found", type:"custom"})
         }
         res.json({message: "User disabled" ,user: user.name})
     }
     catch(error ){
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error)        
     }
 }
 
-const updateUser = async (req, res) => {
+const updateUser = async (req, res, next) => {
     const { id } = req.params
 
     const { name, email, lastName, enLevel , frLevel } = req.body
@@ -163,12 +163,12 @@ const updateUser = async (req, res) => {
         res.json({message: "Change was successfully", user: user.name})
     }
     catch (error) {
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error)
     }
 }
 
 
-const getAllByRole = async (req, res) => {
+const getAllByRole = async (req, res, next) => {
     const { role } = req.params;
     
     try {
@@ -177,7 +177,7 @@ const getAllByRole = async (req, res) => {
         res.json(users);
     }
     catch (error) {
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error)
     }
 }
 

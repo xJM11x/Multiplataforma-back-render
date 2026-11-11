@@ -8,11 +8,11 @@ const create = async (req, res, next) => {
         res.status(201).json(createdGroup);
     }
     catch (error) {
-        return res.status(400).json({ status: 400, message: error.message });
+        next(error);        
     }    
 }
 
-const getAll = async (req, res) => {
+const getAll = async (req, res, next) => {
     const {        
         itemsPerPage = 10,
         page = 1,
@@ -26,7 +26,7 @@ const getAll = async (req, res) => {
         res.json(groups)
     }
     catch(error) {
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error);
     }
 }
 
@@ -45,11 +45,11 @@ const getStudents = async (req, res, next) => {
         res.status(200).json(students);
     }
     catch(error){
-        next(error);
+        next(error)
     }
 }
 
-const getById = async (req, res) => {
+const getById = async (req, res, next) => {
     const { id } = req.params;
 
     try {
@@ -57,7 +57,7 @@ const getById = async (req, res) => {
         res.json(group);
     }
     catch(error) {
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error)        
     }
 }
 
@@ -69,7 +69,7 @@ const getById = async (req, res) => {
  * ?itemsPerPage=10
  * ?orderBy=+name
  */
-const getForTeacher = async (req, res) => {    
+const getForTeacher = async (req, res, next) => {    
     const { id: teacherId } = req.user;
 
     try {
@@ -78,7 +78,7 @@ const getForTeacher = async (req, res) => {
         res.json(group);
     }
     catch(error){
-        return res.status(400).json({ status: 400, message: error.message })
+        next(error)
     }
     
 }

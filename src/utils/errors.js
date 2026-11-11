@@ -1,34 +1,44 @@
-class NotFoundError extends Error {
-    constructor(message){
+class CustomError extends Error {
+    constructor(message, statusCode = 500) {
         super(message);
-        this.statusCode = 404;
+
+        this.name = this.constructor.name;
+        this.statusCode = statusCode;
+        this.isOperational = true;
+        this.type = "custom";
+
+        Error.captureStackTrace(this, this.constructor);
     }
 }
 
-class BadRequestError extends Error {
-    constructor(message){
-        super(message);
-        this.statusCode = 400;
+class NotFoundError extends CustomError {
+    constructor(message = "Resource not found") {
+        super(message, 404);
     }
 }
 
-class UnauthorizedError extends Error{    
-    constructor(message){
-        super(message);
-        this.statusCode = 401;
+class BadRequestError extends CustomError {
+    constructor(message = "Bad request") {
+        super(message, 400);
     }
 }
 
-class ForbiddenError extends Error{
-    constructor(message){
-        super(message);
-        this.statusCode = 403
+class UnauthorizedError extends CustomError {
+    constructor(message = "Unauthorized") {
+        super(message, 401);
+    }
+}
+
+class ForbiddenError extends CustomError {
+    constructor(message = "Forbidden") {
+        super(message, 403);
     }
 }
 
 module.exports = {
+    CustomError,
     NotFoundError,
     BadRequestError,
     UnauthorizedError,
     ForbiddenError
-}
+};

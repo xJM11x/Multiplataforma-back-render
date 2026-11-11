@@ -3,6 +3,7 @@ const cookieParser = require('cookie-parser');
 const cors = require('cors');
 const path = require('path');
 const routes = require('./routes/index.js');
+const { CustomError } = require('./utils/errors.js');
 const app = express();
 
 /////////////////// Middlewares ///////////////////
@@ -27,10 +28,18 @@ app.use((err, req, res, next) => {
             message: "The record already exists"
         });
     }
+
+    if (err instanceof CustomError) {
+        return res.status(err.statusCode).json({
+            success: false,
+            message: err.message,
+            type: err.type
+        });
+    }
     
-    res.status(err.statusCode || 500).json({
-        error: true,
-        message: err.message
+    return res.status(500).json({
+        success: false,
+        message: "Internal server error"
     });
 
 });

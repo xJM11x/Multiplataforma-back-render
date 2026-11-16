@@ -82,13 +82,20 @@ const getAllForTeacher = async (teacherId) => {
 }
 
 /**
- * Obtener todos los exmanes del estudiante
- * @param {*} studentId 
- * @returns 
+ * Obtener todos los exámenes pendientes del estudiante
+ * @param {number} studentId
+ * @param {number} page
+ * @param {number} itemsPerPage
+ * @returns
  */
-const getAllForStudent = async (studentId) =>{
-    const result = await pool.query(
-        `SELECT DISTINCT ON (ge.id)
+const getAllForStudent = async (
+    studentId,
+    page = 1,
+    itemsPerPage = 10
+) => {
+
+    const query = `
+        SELECT DISTINCT ON (ge.id)
             e.*,
             ge.id AS group_exam_id,
             g.name AS group_name,
@@ -106,7 +113,6 @@ const getAllForStudent = async (studentId) =>{
         JOIN users u
             ON u.id = e.teacher_id
 
-        -- Alumno que está consultando
         JOIN users student
             ON student.id = $1
 
@@ -128,38 +134,88 @@ const getAllForStudent = async (studentId) =>{
 
         WHERE
             (
-                -- Asignado al grupo
                 (ge.assignment_type = 'group'
                 AND gu.user_id IS NOT NULL)
 
                 OR
 
-                -- Asignado directamente al alumno
                 (ge.assignment_type = 'student'
                 AND ge.user_id = $1)
 
                 OR
 
-                -- Asignado a la carrera
                 (ge.assignment_type = 'career'
                 AND ge.career_id = student.career_id)
 
                 OR
 
-                -- Asignación global
                 ge.assignment_type = 'global'
             )
 
             AND (
                 ea.is_completed IS NOT TRUE
                 OR ea.id IS NULL
-            );
-        `,
-        [studentId]
-    )
-    
-    return result.rows;
-}
+            )
+
+        ORDER BY ge.id DESC
+    `;
+
+    const countQuery = `
+        SELECT COUNT(DISTINCT ge.id) AS total_items
+
+        FROM group_exams ge
+
+        JOIN users student
+            ON student.id = $1
+
+        LEFT JOIN group_users gu
+            ON gu.group_id = ge.group_id
+            AND gu.user_id = $1
+
+        LEFT JOIN LATERAL (
+            SELECT ea.id, ea.is_completed
+            FROM exam_attempts ea
+            WHERE ea.group_exam_id = ge.id
+            AND ea.student_id = $1
+            ORDER BY ea.id DESC
+            LIMIT 1
+        ) ea ON true
+
+        WHERE
+            (
+                (ge.assignment_type = 'group'
+                AND gu.user_id IS NOT NULL)
+
+                OR
+
+                (ge.assignment_type = 'student'
+                AND ge.user_id = $1)
+
+                OR
+
+                (ge.assignment_type = 'career'
+                AND ge.career_id = student.career_id)
+
+                OR
+
+                ge.assignment_type = 'global'
+            )
+
+            AND (
+                ea.is_completed IS NOT TRUE
+                OR ea.id IS NULL
+            )
+    `;
+
+    return await paginateQuery({
+        pool,
+        query,
+        countQuery,
+        values: [studentId],
+        page,
+        itemsPerPage
+    });
+};
 
 const getCompletedExams = async (studentId) => {
     const result = await pool.query(

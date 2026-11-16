@@ -231,8 +231,12 @@ const getAllForTeacher = async (teacherId) => {
     return exams;
 }
 
-const getAllForStudent = async id => {    
-    const exams = await examRepository.getAllForStudent(id);
+const getAllForStudent = async  (
+    studentId,
+    page = 1,
+    itemsPerPage = 10
+) => {    
+    const exams = await examRepository.getAllForStudent(studentId, page, itemsPerPage);
 
     return exams;
 }

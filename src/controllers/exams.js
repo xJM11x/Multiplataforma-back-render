@@ -108,8 +108,10 @@ const getAllForTeacher = async (req, res, next) => {
 
 const getAllForStudent = async (req, res, next) => {    
     const { id } = req.user; 
+    const { page = 1, itemsPerPage = 10 } = req.query;
     try {
-        const exam = await examsService.getAllForStudent(id);
+        console.log(page, itemsPerPage);
+        const exam = await examsService.getAllForStudent(id, page, itemsPerPage);
         return res.status(200).json(exam);
     }
     catch (error){

@@ -1,18 +1,33 @@
 const pool = require('../db');
 const { BadRequestError } = require('../utils/errors');
+const { normalizePagination } = require("../helpers/pagination");
+
+const USER_PROFILE_COLUMNS = `
+    id,
+    plate,
+    name,
+    last_name,
+    email,
+    role,
+    career_id,
+    is_active,
+    en_level,
+    fr_level,
+    created_at
+`;
 
 const getById = async (id) => {
     const result = await pool.query(
-        'SELECT * FROM users WHERE id = $1',
+        `SELECT ${USER_PROFILE_COLUMNS} FROM users WHERE id = $1`,
         [id]
     );
     
     return result.rows[0];
 }
 
-const getByEmail = async (email) => {
+const getCredentialsByEmail = async (email) => {
     const result = await pool.query(
-        'SELECT * FROM users WHERE email = $1',
+        `SELECT ${USER_PROFILE_COLUMNS}, password FROM users WHERE email = $1`,
         [email]
     );
 
@@ -21,7 +36,9 @@ const getByEmail = async (email) => {
 
 const create = async ({plate, name, email, password, lastName, role}) => {    
     const result = await pool.query(
-        'INSERT INTO users (plate, name, email, password, last_name, role) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+        `INSERT INTO users (plate, name, email, password, last_name, role)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING ${USER_PROFILE_COLUMNS}`,
         [plate, name, email, password, lastName, role]
     );
 
@@ -60,7 +77,7 @@ const getAllWithRole = async (role, itemsPerPage, page, orderBy) => {
 
     const ordered = orderMap[orderBy] || "last_name ASC";
 
-    const query =  `SELECT * FROM users WHERE role = $1 ORDER BY ${ordered} LIMIT $2 OFFSET ($3 - 1) * $2`;    
+    const query =  `SELECT ${USER_PROFILE_COLUMNS} FROM users WHERE role = $1 ORDER BY ${ordered} LIMIT $2 OFFSET ($3 - 1) * $2`;
 
     const result = await pool.query(
         query,
@@ -72,6 +89,7 @@ const getAllWithRole = async (role, itemsPerPage, page, orderBy) => {
 */
 
 const getAllStudents = async (itemsPerPage, page, orderBy, status, groupId, teacherId, search) => {
+    ({ page, itemsPerPage } = normalizePagination({ page, itemsPerPage }));
  const orderMap = {
         "lastname": "u.last_name ASC",
         "-lastname": "u.last_name DESC",
@@ -154,7 +172,17 @@ const getAllStudents = async (itemsPerPage, page, orderBy, status, groupId, teac
 
     const query = `
         SELECT
-            u.*,
+            u.id,
+            u.plate,
+            u.name,
+            u.last_name,
+            u.email,
+            u.role,
+            u.career_id,
+            u.is_active,
+            u.en_level,
+            u.fr_level,
+            u.created_at,
 
             COALESCE(
                 json_agg(
@@ -220,6 +248,7 @@ const getAllTeachers = async (
     groupId,
     search
 ) => {
+    ({ page, itemsPerPage } = normalizePagination({ page, itemsPerPage }));
 
     const orderMap = {
         "lastname": "u.last_name ASC",
@@ -285,7 +314,17 @@ const getAllTeachers = async (
 
     const query = `
         SELECT
-            u.*,
+            u.id,
+            u.plate,
+            u.name,
+            u.last_name,
+            u.email,
+            u.role,
+            u.career_id,
+            u.is_active,
+            u.en_level,
+            u.fr_level,
+            u.created_at,
 
             (
                 SELECT COUNT(*)
@@ -340,6 +379,7 @@ const getAllTeachers = async (
 };
 
 const getAllAdmins = async (itemsPerPage, page, orderBy, search) => {
+    ({ page, itemsPerPage } = normalizePagination({ page, itemsPerPage }));
     const orderMap = {
         "lastname": "last_name ASC",
         "-lastname": "last_name DESC",
@@ -372,7 +412,7 @@ const getAllAdmins = async (itemsPerPage, page, orderBy, search) => {
     values.push(page);
 
     const query = `
-        SELECT * FROM users
+        SELECT ${USER_PROFILE_COLUMNS} FROM users
         WHERE role = 'admin' 
         ${filters}        
         ORDER BY ${ordered}
@@ -386,7 +426,7 @@ const getAllAdmins = async (itemsPerPage, page, orderBy, search) => {
 
 const getByPlate = async (plate) => {
     const result = await pool.query(
-        'SELECT * FROM users WHERE plate = $1',
+        `SELECT ${USER_PROFILE_COLUMNS} FROM users WHERE plate = $1`,
         [plate]
     );
 
@@ -395,7 +435,7 @@ const getByPlate = async (plate) => {
 
 const disableUser = async (id) => {
     const result = await pool.query(
-        'UPDATE users SET is_active = false WHERE id = $1 RETURNING *',
+        `UPDATE users SET is_active = false WHERE id = $1 RETURNING ${USER_PROFILE_COLUMNS}`,
         [id]
     );
 
@@ -427,7 +467,7 @@ const update = async (id, data) => {
         UPDATE users
         SET ${fields.join(', ')}
         WHERE id = $${index}
-        RETURNING *
+        RETURNING ${USER_PROFILE_COLUMNS}
     `;
 
     const result = await pool.query(query, values);
@@ -474,7 +514,7 @@ const isBoolean = (variable) => typeof variable === "boolean";
 module.exports = {
   create,  
   getById,
-  getByEmail,
+  getCredentialsByEmail,
   getByPlate,
   update,
   disableUser,

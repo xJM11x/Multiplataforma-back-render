@@ -5,7 +5,7 @@ const { JWT_SECRET, JWT_REFRESH_SECRET } = require('../config');
 const { usersRepository } = require('../repositories');
 
 const login = async (email,password) => {        
-    const user = await usersRepository.getByEmail(email);
+    const user = await usersRepository.getCredentialsByEmail(email);
         
     if (!user){        
         throw new BadRequestError("Invalid email or password");        

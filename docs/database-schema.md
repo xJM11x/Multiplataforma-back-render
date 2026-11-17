@@ -257,9 +257,12 @@ The language column is required.
 ## 8. SQL development guidelines
 
 - Always use parameterized SQL queries.
+- Select only the columns required by the repository use case; avoid `SELECT *` and `RETURNING *`.
+- Keep password hashes confined to the credential lookup used for password verification. Profile and token-validation lookups must not select the password column.
 - Respect existing foreign keys and constraints.
 - Use transactions when multiple related operations must succeed together.
 - Avoid unnecessary database queries.
+- Normalize list pagination consistently: page starts at 1, the default page size is 10, and the maximum page size is 100. Preserve each endpoint's existing response shape when applying the shared normalization.
 - Use indexes for frequently filtered and joined columns.
 - Use TIMESTAMPTZ consistently when timezone-aware timestamps are required.
 - Preserve existing data and relationships when modifying tables.

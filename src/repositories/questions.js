@@ -7,7 +7,10 @@ const { NotFoundError } = require("../utils/errors");
 */
 const getQuestionsBySection = async (section, language, limit) => {
     const result = await pool.query(
-        'SELECT * FROM questions WHERE section = $1 AND language = $2 ORDER BY RANDOM() LIMIT $3',
+        `SELECT id, description, language, question, section, resource_id, type
+         FROM questions
+         WHERE section = $1 AND language = $2
+         ORDER BY RANDOM() LIMIT $3`,
         [section, language, limit]
     );
     return result.rows;
@@ -18,7 +21,15 @@ const getQuestionsBySection = async (section, language, limit) => {
 */
 const getQuestionsBySectionAndSet = async (section, language, limit) => {
     const result = await pool.query(
-        `SELECT *
+        `SELECT
+            q.id,
+            q.description,
+            q.language,
+            q.question,
+            q.section,
+            q.resource_id,
+            q.type,
+            r.resource_id_rand
         FROM questions q
         JOIN (
             SELECT resource_id, RANDOM() AS resource_id_rand
@@ -60,7 +71,7 @@ const addQuestionToStudentExam = async (examId, attemptId, placeholders, values)
         (exam_id, attempt_id, question_id, sort_order)
         VALUES
         ${placeholders.join(",")}
-        RETURNING *`,
+        RETURNING exam_id, attempt_id, question_id, sort_order, points`,
         [
             examId,
             attemptId,            
@@ -321,7 +332,7 @@ const editQuestion = async (id, data) => {
                 section = $3,
                 type = $4
             WHERE id = $5
-            RETURNING *
+            RETURNING id, description, language, question, section, resource_id, type
             `,
             [
                 data.description,
@@ -382,7 +393,7 @@ const addQuestion = async (data) => {
             type
         )
         VALUES($1, $2, $3, $4, $5, $6)                             
-        RETURNING *
+        RETURNING id, description, language, question, section, resource_id, type
         `,
         [
             data?.description,
@@ -415,7 +426,7 @@ const addMultipleAnswerQuestion = async (data) => {
                 type
             )
             VALUES($1, $2, $3, $4, $5, $6)                             
-            RETURNING *
+            RETURNING id, description, language, question, section, resource_id, type
             `,
             [
                 data?.description,
@@ -604,7 +615,10 @@ const getStudentAnswers = async (
 const getPendingAnswers = async (attemptId) => {
     const result = await pool.query(
         `
-        SELECT * FROM exam_answers ea
+        SELECT ea.id, ea.attempt_id, ea.question_id, ea.option_id,
+               ea.answer_text, ea.answer_url, ea.score, ea.review_status,
+               ea.reviewed_at, ea.reviewed_by
+        FROM exam_answers ea
             JOIN questions q
                 ON q.id = ea.question_id
 

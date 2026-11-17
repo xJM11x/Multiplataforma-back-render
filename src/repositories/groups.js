@@ -1,9 +1,10 @@
 const pool = require("../db");
+const { normalizePagination } = require("../helpers/pagination");
 
 
 const create = async (name, career) => {    
     const result = await pool.query(
-        'INSERT INTO groups (name, career_id) VALUES ($1, $2) RETURNING *',
+        'INSERT INTO groups (name, career_id) VALUES ($1, $2) RETURNING id, name, career_id',
         [name, career]
     );
 
@@ -13,7 +14,9 @@ const create = async (name, career) => {
 const getByIdAndTeacher = async (id, teacherId) => {
     const query = `
         SELECT 
-            g.*,            
+            g.id,
+            g.name,
+            g.career_id,
             CONCAT(u.name, ' ', u.last_name) AS teacher_name
 
         FROM groups g
@@ -35,6 +38,7 @@ const getByIdAndTeacher = async (id, teacherId) => {
 };
 
 const getAll = async (itemsPerPage, page, orderBy, search) => {
+    ({ page, itemsPerPage } = normalizePagination({ page, itemsPerPage }));
 
     const orderMap = {
         "+name": "g.name ASC",
@@ -68,7 +72,9 @@ const getAll = async (itemsPerPage, page, orderBy, search) => {
 
     const query = `
         SELECT
-            g.*,
+            g.id,
+            g.name,
+            g.career_id,
 
             (
                 SELECT COUNT(*)
@@ -112,6 +118,7 @@ const getStudents = async (
     orderBy,
     search
 ) => {
+    ({ page, itemsPerPage } = normalizePagination({ page, itemsPerPage }));
 
     const orderMap = {
         "lastname": "u.last_name ASC",
@@ -141,7 +148,17 @@ const getStudents = async (
 
     const query = `
         SELECT 
-            u.*
+            u.id,
+            u.plate,
+            u.name,
+            u.last_name,
+            u.email,
+            u.role,
+            u.career_id,
+            u.is_active,
+            u.en_level,
+            u.fr_level,
+            u.created_at
         FROM group_users gu
 
         JOIN users u
@@ -168,7 +185,9 @@ const getById = async (id) => {
 
     const query = `
         SELECT 
-            g.*,
+            g.id,
+            g.name,
+            g.career_id,
 
             c.name AS career_name,
 
@@ -205,7 +224,9 @@ const getForTeacher = async (teacherId) => {
 
     const query = `
         SELECT
-            g.*,
+            g.id,
+            g.name,
+            g.career_id,
 
             c.name AS career,
 
@@ -259,7 +280,7 @@ const checkStudentInGroup = async (userId, groupId) => {
 
 const addUserToGroup = async (groupId, userId, role) => {
     const result = await pool.query(
-        'INSERT INTO group_users (group_id, user_id, role) VALUES ($1, $2, $3) RETURNING *',
+        'INSERT INTO group_users (group_id, user_id, role) VALUES ($1, $2, $3) RETURNING group_id, user_id, role, joined_at',
         [groupId, userId, role]
     );
 
@@ -268,7 +289,7 @@ const addUserToGroup = async (groupId, userId, role) => {
 
 const removeStudent = async (groupId, userId) => {    
     const result = await pool.query(
-        'DELETE FROM group_users WHERE group_id = $1 AND user_id = $2 RETURNING *',
+        'DELETE FROM group_users WHERE group_id = $1 AND user_id = $2 RETURNING group_id, user_id, role, joined_at',
         [groupId, userId]
     );
 
@@ -301,7 +322,7 @@ const changeTeacher = async (groupId, teacherId) => {
         // Verificar si el nuevo profesor ya pertenece al grupo
         const existing = await client.query(
             `
-            SELECT *
+            SELECT group_id, user_id, role, joined_at
             FROM group_users
             WHERE group_id = $1
               AND user_id = $2
@@ -319,7 +340,7 @@ const changeTeacher = async (groupId, teacherId) => {
                 SET role = 'teacher'
                 WHERE group_id = $1
                   AND user_id = $2
-                RETURNING *
+                RETURNING group_id, user_id, role, joined_at
                 `,
                 [groupId, teacherId]
             );
@@ -334,7 +355,7 @@ const changeTeacher = async (groupId, teacherId) => {
                     role
                 )
                 VALUES ($1, $2, 'teacher')
-                RETURNING *
+                RETURNING group_id, user_id, role, joined_at
                 `,
                 [groupId, teacherId]
             );
@@ -356,7 +377,7 @@ const changeTeacher = async (groupId, teacherId) => {
 
 const removeGroup = async (id) => {
     const result = await pool.query(
-        'DELETE FROM groups WHERE id = $1 RETURNING *',
+        'DELETE FROM groups WHERE id = $1 RETURNING id, name, career_id',
         [id]
     )
     return result.rows[0];
@@ -364,7 +385,7 @@ const removeGroup = async (id) => {
 
 const getGroups = async () => {
     const result = await pool.query(
-        'SELECT * FROM groups'
+        'SELECT id, name, career_id FROM groups'
     )
     return result.rows;
 }

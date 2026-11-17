@@ -1,4 +1,5 @@
 const pool = require("../db");
+const { normalizePagination } = require("../helpers/pagination");
 
 // Informacion sobre los examenes ya contestados.
 
@@ -51,11 +52,13 @@ const getLastExam = async (userId) => {
  * Examenes pendientes para que los maestros/admins revisen
  */
 const getPendingReviews = async (userId, role, page = 1, limit = 10) => {
-
-    page = Math.max(1, parseInt(page, 10) || 1);
-    limit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
-
-    const offset = (page - 1) * limit;
+    const pagination = normalizePagination({
+        page,
+        itemsPerPage: limit
+    });
+    page = pagination.page;
+    limit = pagination.itemsPerPage;
+    const { offset } = pagination;
 
     const query = `
         SELECT
@@ -156,7 +159,9 @@ const getPendingReviews = async (userId, role, page = 1, limit = 10) => {
 
     const result = await pool.query(
         `
-        SELECT *
+        SELECT attempt_id, student_id, finished_at, student_name,
+               student_last_name, exam_id, exam_title, assignment_type,
+               group_id, group_name, pending_answers, pending_sections
         FROM (${query}) AS pending_exams
         ORDER BY finished_at ASC NULLS LAST, attempt_id ASC
         LIMIT $3 OFFSET $4
@@ -184,10 +189,10 @@ const getAssignedExams = async (
     search = "",
     onlyPending = false
 ) => {
-    const limit = Math.max(1, parseInt(itemsPerPage, 10) || 10);
-    page = Math.max(1, parseInt(page, 10) || 1);
-
-    const offset = (page - 1) * limit;
+    const pagination = normalizePagination({ page, itemsPerPage });
+    page = pagination.page;
+    const limit = pagination.itemsPerPage;
+    const { offset } = pagination;
 
     const values = [userId, role];
     const conditions = [];
@@ -342,8 +347,7 @@ const getAssignedExams = async (
 
 const getPendingQuestions = async (attemptId) => {
     const query = `
-        SELECT 
-        eas.*
+        SELECT 1
         FROM exam_answers eas
         
         JOIN questions q ON

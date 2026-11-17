@@ -2,7 +2,7 @@ const pool = require("../db");
 
 const add = async (name) => {
     const result = await pool.query(
-        'INSERT INTO careers (name) VALUES ($1) RETURNING *',
+        'INSERT INTO careers (name) VALUES ($1) RETURNING id, name, is_active',
         [name]
     )    
 
@@ -11,7 +11,7 @@ const add = async (name) => {
 
 const getById = async (id) => {
     const result = await pool.query(
-        'SELECT * FROM careers WHERE id = $1',
+        'SELECT id, name, is_active FROM careers WHERE id = $1',
         [id]
     )
 
@@ -20,7 +20,7 @@ const getById = async (id) => {
 
 const getAll = async () => {
     const result = await pool.query(
-        'SELECT * FROM careers WHERE is_active = TRUE',
+        'SELECT id, name, is_active FROM careers WHERE is_active = TRUE',
     )
 
     return result.rows;    
@@ -28,7 +28,7 @@ const getAll = async () => {
 
 const getInactives = async () => {
     const result = await pool.query(
-        'SELECT * FROM careers WHERE is_active = FALSE',
+        'SELECT id, name, is_active FROM careers WHERE is_active = FALSE',
     )
 
     return result.rows;    
@@ -36,7 +36,7 @@ const getInactives = async () => {
 
 const remove = async (id) => {
     const result = await pool.query(
-        'UPDATE careers SET is_active = FALSE WHERE id = $1 RETURNING *',
+        'UPDATE careers SET is_active = FALSE WHERE id = $1 RETURNING id, name, is_active',
         [id]
     )
 

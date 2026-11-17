@@ -21,6 +21,7 @@ const {
     toAuthUserResponseDto,
     toAuthProfileResponseDto
 } = require("./auth/auth.mapper");
+const { normalizePagination } = require("../helpers/pagination");
 
 test("user response DTO excludes password and internal fields", () => {
     const user = toUserResponseDto({
@@ -194,5 +195,25 @@ test("last exam DTO keeps the language-specific score and section fields", () =>
             sections: [{ section: 1 }]
         },
         french: undefined
+    });
+});
+
+test("pagination normalization enforces the shared page and size bounds", () => {
+    assert.deepEqual(normalizePagination({
+        page: "0",
+        itemsPerPage: "500"
+    }), {
+        page: 1,
+        itemsPerPage: 100,
+        offset: 0
+    });
+
+    assert.deepEqual(normalizePagination({
+        page: "3",
+        itemsPerPage: "20"
+    }), {
+        page: 3,
+        itemsPerPage: 20,
+        offset: 40
     });
 });

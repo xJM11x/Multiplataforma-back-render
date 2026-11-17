@@ -2,11 +2,13 @@ const pool = require("../db");
 
 const getAll = async () => {
     const resultFrench = await pool.query(
-        "SELECT * FROM cefr_levels WHERE language = 'fr'"
+        `SELECT id, level, language, min_percentage, max_percentage, sort_order
+         FROM cefr_levels WHERE language = 'fr' ORDER BY sort_order`
     );
 
     const resultEnglish = await pool.query(
-        "SELECT * FROM cefr_levels WHERE language = 'en'"
+        `SELECT id, level, language, min_percentage, max_percentage, sort_order
+         FROM cefr_levels WHERE language = 'en' ORDER BY sort_order`
     );
 
     return {

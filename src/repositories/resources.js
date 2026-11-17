@@ -1,5 +1,6 @@
 const pool = require("../db");
 const { NotFoundError } = require("../utils/errors");
+const { normalizePagination } = require("../helpers/pagination");
 
 /**
  * Verifica si se escucho el audio
@@ -18,7 +19,7 @@ const updateAudio = async (attemptId, audioId) => {
         DO UPDATE SET
             plays = exam_attempt_resources.plays + 1
 
-        RETURNING *;
+        RETURNING attempt_id, resource_id, plays;
         `,
         [attemptId, audioId]
     );
@@ -29,7 +30,8 @@ const updateAudio = async (attemptId, audioId) => {
 const getResourceById = async (resourceId) => {
     const result = await pool.query(
         `
-            SELECT * FROM resources WHERE id = $1 LIMIT 1;
+            SELECT id, type, url, reading_text, section, title, language
+            FROM resources WHERE id = $1 LIMIT 1;
         `,
         [resourceId]
     );
@@ -45,8 +47,11 @@ const getResourcesBySection = async (
     language,
     section
 ) => {
-
-    const offset = (page - 1) * itemsPerPage;
+    let offset;
+    ({ page, itemsPerPage, offset } = normalizePagination({
+        page,
+        itemsPerPage
+    }));
 
     const values = [];
     const conditions = [];

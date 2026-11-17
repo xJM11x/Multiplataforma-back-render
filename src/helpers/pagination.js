@@ -1,3 +1,17 @@
+const normalizePagination = ({ page = 1, itemsPerPage = 10 } = {}) => {
+    const normalizedPage = Math.max(1, parseInt(page, 10) || 1);
+    const normalizedItemsPerPage = Math.min(
+        100,
+        Math.max(1, parseInt(itemsPerPage, 10) || 10)
+    );
+
+    return {
+        page: normalizedPage,
+        itemsPerPage: normalizedItemsPerPage,
+        offset: (normalizedPage - 1) * normalizedItemsPerPage
+    };
+};
+
 const paginateQuery = async ({
     pool,
     query,
@@ -6,14 +20,11 @@ const paginateQuery = async ({
     page = 1,
     itemsPerPage = 10
 }) => {
-    // Validar paginación
-    page = Math.max(1, parseInt(page, 10) || 1);
-    itemsPerPage = Math.min(
-        100,
-        Math.max(1, parseInt(itemsPerPage, 10) || 10)
-    );
-
-    const offset = (page - 1) * itemsPerPage;
+    let offset;
+    ({ page, itemsPerPage, offset } = normalizePagination({
+        page,
+        itemsPerPage
+    }));
 
     // Agregar LIMIT y OFFSET a los parámetros existentes
     const limitIndex = values.length + 1;
@@ -51,4 +62,7 @@ const paginateQuery = async ({
     };
 };
 
-module.exports = { paginateQuery };
+module.exports = {
+    normalizePagination,
+    paginateQuery
+};

@@ -28,7 +28,6 @@ Respect the existing responsibility boundaries:
 Do not put SQL in controllers or DTOs. Do not put HTTP-specific objects (`req`, `res`) in services or repositories. DTOs must not execute queries or contain business workflows.
 
 ## DTO rules
-- Use plain JavaScript objects and small mapping functions by default. Do not introduce classes solely to create DTOs.
 - Separate request/input DTOs from response/output DTOs.
 - Map database rows to response DTOs in a dedicated mapper or DTO module, not throughout controllers.
 - Never return raw database rows (`SELECT *` results) directly from controllers.

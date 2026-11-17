@@ -1,4 +1,10 @@
 const { resourcesService } = require("../services");
+const {
+    toResourceResponseDto,
+    toResourceListResultDto,
+    toResourceMutationResponseDto,
+    toAudioListenResponseDto
+} = require("../dtos/resource/resource.mapper");
 
 const listenAudio = async (req, res, next) => {
     try {                
@@ -7,7 +13,7 @@ const listenAudio = async (req, res, next) => {
 
         const audioListen = await resourcesService.listenAudio(attemptId, audioId, studentId);
         
-        res.status(201).json(audioListen);
+        res.status(201).json(toAudioListenResponseDto(audioListen));
     }
     catch (error) {
         next(error)        
@@ -33,7 +39,7 @@ const getResourcesBySection = async (req, res, next) => {
         
         const resources = await resourcesService.getResourcesBySection(itemsPerPage, page, search, language, section);
 
-        res.status(200).json(resources);
+        res.status(200).json(toResourceListResultDto(resources));
     }
     catch(error){
         next(error);
@@ -46,7 +52,7 @@ const getResourceById = async (req, res, next) => {
         const { resourceId } = req.params;
         
         const resource = await resourcesService.getResourceById(resourceId);
-        res.status(200).json(resource);
+        res.status(200).json(toResourceResponseDto(resource));
     }
     catch(error){
         next(error);
@@ -60,7 +66,7 @@ const editResource = async (req, res) => {
 
         const resource = await resourcesService.editResource( id, type, title, reading_text, req.file );
         
-        res.status(200).json(resource);
+        res.status(200).json(toResourceMutationResponseDto(resource));
 
 
     } catch (error) {
@@ -74,7 +80,7 @@ const addResource = async (req, res, next) => {
 
         const resource = await resourcesService.addResource( type, title, reading_text, req.file, section, language );
         
-        res.status(201).json(resource);
+        res.status(201).json(toResourceMutationResponseDto(resource));
 
 
     } catch (error) {

@@ -1,10 +1,14 @@
 const { careerService } = require("../services");
+const {
+    toCareerResponseDto,
+    toCareerListResponseDto
+} = require("../dtos/career/career.mapper");
 
 const add = async (req, res, next) => {
     const { name } = req.body;
     try {
         const career = await careerService.add(name);  
-        res.status(201).json(career);
+        res.status(201).json(toCareerResponseDto(career));
     }
     catch (error) {
         if(error.code == 23505){
@@ -19,7 +23,7 @@ const getAll = async (req, res, next) => {
     
     try{
         const careers = await careerService.getAll();
-        res.status(200).json(careers);
+        res.status(200).json(toCareerListResponseDto(careers));
     }
     catch (error) {
         next(error)
@@ -30,7 +34,7 @@ const removeCareer = async (req,res, next) => {
     const { id } = req.params;
     try{
         const career = await careerService.remove(id);
-        res.status(200).json(career)
+        res.status(200).json(toCareerResponseDto(career))
     }catch (error){
         next(error)
     }

@@ -1,11 +1,17 @@
 const { groupsService } = require("../services")
+const {
+    toGroupResponseDto,
+    toGroupListResponseDto,
+    toGroupStudentListResponseDto,
+    toGroupMembershipResponseDto
+} = require("../dtos/group/group.mapper");
 
 
 const create = async (req, res, next) => {
     const { name, career} = req.body;
     try {
         const createdGroup = await groupsService.create(name, career);  
-        res.status(201).json(createdGroup);
+        res.status(201).json(toGroupResponseDto(createdGroup));
     }
     catch (error) {
         next(error);        
@@ -23,7 +29,7 @@ const getAll = async (req, res, next) => {
 
     try {
         const groups = await groupsService.getAll(itemsPerPage, page, orderBy, search);
-        res.json(groups)
+        res.json(toGroupListResponseDto(groups))
     }
     catch(error) {
         next(error);
@@ -42,7 +48,7 @@ const getStudents = async (req, res, next) => {
     
     try{
         const students = await groupsService.getStudents(groupId,itemsPerPage, page, orderBy, search);
-        res.status(200).json(students);
+        res.status(200).json(toGroupStudentListResponseDto(students));
     }
     catch(error){
         next(error)
@@ -54,7 +60,7 @@ const getById = async (req, res, next) => {
 
     try {
         const group = await groupsService.getById(id);
-        res.json(group);
+        res.json(toGroupResponseDto(group));
     }
     catch(error) {
         next(error)        
@@ -75,7 +81,7 @@ const getForTeacher = async (req, res, next) => {
     try {
         const group = await groupsService.getForTeacher(teacherId);
 
-        res.json(group);
+        res.json(toGroupListResponseDto(group));
     }
     catch(error){
         next(error)
@@ -89,7 +95,7 @@ const addStudent = async (req, res, next) => {
     try {
         const group = await groupsService.addStudent(groupId, studentId);
         
-        res.json(group);        
+        res.json(toGroupMembershipResponseDto(group));
     }
     catch (error) {
         next(error);
@@ -102,7 +108,7 @@ const addStudentByPlate = async (req,res,next) => {
     try {
         const group = await groupsService.addStudentByPlate(groupId, studentPlate);
         
-        res.json(group);
+        res.json(toGroupMembershipResponseDto(group));
     }
     catch (error){
         next(error);
@@ -115,7 +121,7 @@ const removeStudent = async (req, res, next) => {
     try{
         const group = await groupsService.removeStudent(groupId, studentId);
 
-        res.json(group);
+        res.json(toGroupMembershipResponseDto(group));
     }
     catch (error) {
         next (error);
@@ -128,7 +134,7 @@ const changeTeacher = async (req, res, next) => {
     try{
         const group = await groupsService.changeTeacher(groupId, teacherId);
 
-        res.json(group);
+        res.json(toGroupMembershipResponseDto(group));
     }
     catch (error){
         next(error);
@@ -140,7 +146,7 @@ const remove = async (req, res, next) => {
 
     try{
         const group = await groupsService.remove(id);
-        res.json(group);        
+        res.json(toGroupResponseDto(group));
     }
     catch (error){
         next(error);
@@ -150,7 +156,7 @@ const remove = async (req, res, next) => {
 const getGroups = async (req,res,next) => {
     try{
         const groups = await groupsService.getGroups();
-        res.json(groups);
+        res.json(toGroupListResponseDto(groups));
     }
     catch(error){
         next(error);

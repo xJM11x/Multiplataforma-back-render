@@ -1,5 +1,13 @@
 const { questionsService } = require("../services");
 const { BadRequestError } = require("../utils/errors");
+const {
+    toQuestionStatsListResponseDto,
+    toPaginatedQuestionResponseDto
+} = require("../dtos/question/question.mapper");
+const {
+    toCreateQuestionInputDto,
+    toUpdateQuestionInputDto
+} = require("../dtos/question/question.input.dto");
 
 /**
  * Endpoint para obtener usuarios paginados
@@ -18,7 +26,7 @@ const getAll = async (req, res, next) => {
 
     try {
         const questions = await questionsService.getAll(itemsPerPage, page, search, language, section);
-        res.json(questions);
+        res.json(toPaginatedQuestionResponseDto(questions));
     }
     catch(error) {
         next(error);
@@ -29,7 +37,7 @@ const getAll = async (req, res, next) => {
 const getQuestionsPerSection = async (req, res, next) => {
     try{
         const questions = await questionsService.getQuestionsPerSection();
-        res.json(questions);
+        res.json(toQuestionStatsListResponseDto(questions));
     }
     catch(error){
         next(error);        
@@ -46,7 +54,7 @@ const getBySectionAndResource = async (req, res, next) => {
         const { search, resourceId } = req.body || {};
 
         const questions = await questionsService.getBySectionAndResource(itemsPerPage, page, search, resourceId);
-        res.json(questions);
+        res.json(toPaginatedQuestionResponseDto(questions));
     }
     catch(error){
         next(error);
@@ -77,7 +85,8 @@ const editQuestion = async (req, res, next) =>  {
     try {
         const {id} = req.params;        
 
-        const { question, type, description, section, options } = req?.body;
+        const { question, type, description, section, options } =
+            toUpdateQuestionInputDto(req?.body);
 
         const status = await questionsService.editQuestion(id, { question, type, description, section, options });
 
@@ -95,7 +104,15 @@ const editQuestion = async (req, res, next) =>  {
 
 const addQuestion = async (req, res, next) =>  {
     try {
-        const { question, language, type, description, section, options, resourceId } = req?.body;
+        const {
+            question,
+            language,
+            type,
+            description,
+            section,
+            options,
+            resourceId
+        } = toCreateQuestionInputDto(req?.body);
 
         const status = await questionsService.addQuestion({ question, language, type, description, section, options, resourceId });
 
@@ -121,7 +138,7 @@ const getStudentAnswers = async (req, res, next) => {
         const { attemptId, pendingAnswers, section } = req.body || {};
 
         const questions = await questionsService.getStudentAnswers(attemptId, itemsPerPage, page, pendingAnswers, section);
-        res.json(questions);
+        res.json(toPaginatedQuestionResponseDto(questions));
     }
     catch(error){
         next(error);

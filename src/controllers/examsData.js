@@ -1,6 +1,11 @@
-const { examsDataRepository } = require("../Repositories");
 const { examsDataService } = require("../services");
 const { BadRequestError } = require("../utils/errors");
+const {
+    toPendingReviewsResultDto,
+    toAssignedExamsResultDto,
+    toExamDataResultDto,
+    toLastExamResponseDto
+} = require("../dtos/exam-data/exam-data.mapper");
 
 const getLastExam = async (req, res, next) => {
   const {id} = req.user;
@@ -8,7 +13,7 @@ const getLastExam = async (req, res, next) => {
   try {
     const exam = await examsDataService.getLastExam(id);
 
-    return res.status(200).json(exam);
+    return res.status(200).json(toLastExamResponseDto(exam));
   } 
   catch (error) {
     next(error);
@@ -22,7 +27,7 @@ const getPendingReviews = async (req, res, next) => {
         const page = req.query.page ?? 1;
         const itemsPerPage = req.query.itemsPerPage ?? 10;
 
-        const result = await examsDataRepository.getPendingReviews(
+        const result = await examsDataService.getPendingReviews(
             id,
             role,
             page,
@@ -31,7 +36,7 @@ const getPendingReviews = async (req, res, next) => {
 
         return res.status(200).json({
             success: true,
-            ...result
+            ...toPendingReviewsResultDto(result)
         });
 
     } catch (error) {        
@@ -48,7 +53,7 @@ const getAssignedExams = async (req, res, next) => {
 
         const { page = 1, orderBy = "name", itemsPerPage = 10 } = req.query;        
 
-        const result = await examsDataRepository.getAssignedExams(
+        const result = await examsDataService.getAssignedExams(
             id,
             role,
             itemsPerPage,
@@ -62,7 +67,7 @@ const getAssignedExams = async (req, res, next) => {
         if(result){
             return res.status(200).json({
                 success: true,
-                ...result
+                ...toAssignedExamsResultDto(result)
             });
         }
         else{
@@ -85,7 +90,7 @@ const getExamDataByAttempt = async (req,res,next) => {
         if(result){
             return res.status(200).json({
                 success: true,
-                data: result
+                ...toExamDataResultDto({ success: true, data: result })
             });
         }
     }

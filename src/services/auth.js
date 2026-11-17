@@ -16,7 +16,7 @@ const login = async (email,password) => {
     if (!isValidPassword){
         throw new BadRequestError("Invalid email or password");
     }
-    const payload = { sub: user.id, ...user }; //Subject of the payload and the data
+    const payload = { sub: user.id };
     const accessToken = jwt.sign(payload, JWT_SECRET, { expiresIn: "1d" });
     const refreshToken = jwt.sign(payload, JWT_REFRESH_SECRET, { expiresIn: "7d" } );
     

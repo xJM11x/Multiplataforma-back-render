@@ -12,7 +12,32 @@ const getExamDataByAttempt = async (attemptId) => {
     return exam;
 }
 
+const getPendingReviews = async (userId, role, page, itemsPerPage) =>
+    examsDataRepository.getPendingReviews(userId, role, page, itemsPerPage);
+
+const getAssignedExams = async (
+    userId,
+    role,
+    itemsPerPage,
+    page,
+    orderBy,
+    groupId,
+    search,
+    onlyPending
+) => examsDataRepository.getAssignedExams(
+    userId,
+    role,
+    itemsPerPage,
+    page,
+    orderBy,
+    groupId,
+    search,
+    onlyPending
+);
+
 module.exports = {
     getLastExam,
-    getExamDataByAttempt
+    getExamDataByAttempt,
+    getPendingReviews,
+    getAssignedExams
 }

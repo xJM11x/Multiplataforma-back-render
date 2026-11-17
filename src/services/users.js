@@ -7,7 +7,7 @@ const create = async user => {
     // Cifrar la contraseña
     const hashedPassword = await bcrypt.hash(user.password, 10);
     const newUser = await usersRepository.create({ ...user, password: hashedPassword });
-    const payload = { sub: newUser.id, newUser };    
+    const payload = { sub: newUser.id };
 
     // Creacion del access token con los datos del usuario
     const accessToken = jwt.sign(payload, JWT_SECRET, {expiresIn: "1d"})

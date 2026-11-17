@@ -1,9 +1,12 @@
 const { usersService } = require('../services')
+const { toCreateUserInputDto, toUpdateUserInputDto } = require("../dtos/user/user.input.dto");
+const { toUserResponseDto, toUserListResponseDto } = require("../dtos/user/user.mapper");
 
 
 const create = async (req,res,next) => {
     
-    const { plate, name, email, password, passwordConfirmation, lastName, role } = req.body;
+    const { passwordConfirmation } = req.body;
+    const { plate, name, email, password, lastName, role } = toCreateUserInputDto(req.body);
 
     if (password !== passwordConfirmation){
         return res.status(400).json({ status:400, message: "Passwords do not match"})
@@ -15,7 +18,7 @@ const create = async (req,res,next) => {
     try {    
         const credentials = await usersService.create({ plate, name, email, password, lastName, role });
         
-        const { password:_, ...formattedCredentials } = credentials.user;
+        const formattedCredentials = toUserResponseDto(credentials.user);
 
         return res.cookie('accessToken',credentials.accessToken, {
             httpOnly: true, //The cookie can only be accesed in the server
@@ -45,7 +48,7 @@ const getAllStudents = async (req, res, next) => {
     const { status, groupId, teacherId, search} = req.body || {};    
     try {
         const students = await usersService.getAllStudents(itemsPerPage, page, orderBy, status, groupId, teacherId, search);
-        res.json(students);
+        res.json(toUserListResponseDto(students));
     }
     catch (error) {
         next(error)
@@ -72,7 +75,7 @@ const getAllTeachers = async (req, res, next) => {
 
     try {
         const teachers = await usersService.getAllTeachers(itemsPerPage, page, orderBy, status, groupId, search);
-        res.json(teachers);
+        res.json(toUserListResponseDto(teachers));
     }
     catch(error) {
         next(error)
@@ -100,7 +103,7 @@ const getAllAdmins = async (req, res, next) => {
     
     try {
         const admins = await usersService.getAllAdmins(itemsPerPage, page, orderBy, search);
-        res.json(admins);
+        res.json(toUserListResponseDto(admins));
     } 
     catch(error) {
         next(error)
@@ -115,7 +118,7 @@ const getByPlate = async (req,res,next) => {
         if(!user){
             return res.status(404).json({status:404, message: "User not found"});
         }
-        res.json(user);
+        res.json(toUserResponseDto(user));
     }
     catch(error){
         return res.status(400).json({ status: 400, message: error.message })
@@ -129,7 +132,7 @@ const getById = async (req, res) => {
         if (!user){
             return res.status(404).json({status: 404, message: "User not found", type:"custom"})
         }
-        res.json(user)
+        res.json(toUserResponseDto(user))
     }
     catch(error){
         next(error)
@@ -154,9 +157,9 @@ const disableUser = async (req, res, next) => {
 const updateUser = async (req, res, next) => {
     const { id } = req.params
 
-    const { name, email, lastName, enLevel , frLevel } = req.body
+    const updateData = toUpdateUserInputDto(req.body);
     try {
-        const user = await usersService.update(id, { name, email, last_name: lastName , en_level: enLevel , fr_level: frLevel })
+        const user = await usersService.update(id, updateData)
         if (!user) {
             return res.status(404).json({ status: 404, message: "User not found" })
         }
@@ -174,7 +177,7 @@ const getAllByRole = async (req, res, next) => {
     try {
         const users = await usersService.getAllByRole(role);
 
-        res.json(users);
+        res.json(toUserListResponseDto(users));
     }
     catch (error) {
         next(error)

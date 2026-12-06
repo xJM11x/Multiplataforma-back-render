@@ -328,6 +328,30 @@ Two security-related exposure reductions are intentional: user response DTOs nev
 
 Not every endpoint has been migrated. New and changed endpoints should add a domain-specific mapper and contract test rather than returning repository rows directly. Existing response keys and pagination metadata should remain unchanged unless an API migration is explicitly coordinated.
 
+The `GET /api/examsData/student-levels` response shape is:
+
+```json
+{
+  "success": true,
+  "summary": {
+    "studentCount": 10,
+    "english": { "A1": 10, "A2": 0, "B1": 0, "B2": 0, "C1": 0, "C2": 0, "unassigned": 0 },
+    "french": { "A1": 0, "A2": 0, "B1": 0, "B2": 0, "C1": 0, "C2": 0, "unassigned": 10 }
+  },
+  "groupBreakdown": [{
+    "groupId": 1,
+    "groupName": "Group 1",
+    "careerId": 2,
+    "careerName": "Engineering",
+    "studentCount": 10,
+    "english": { "A1": 10, "A2": 0, "B1": 0, "B2": 0, "C1": 0, "C2": 0, "unassigned": 0 },
+    "french": { "A1": 0, "A2": 0, "B1": 0, "B2": 0, "C1": 0, "C2": 0, "unassigned": 10 }
+  }]
+}
+```
+
+The endpoint returns aggregate counts only, never individual student records. Its mapper is `src/dtos/exam-data/student-levels.mapper.js`. Missing levels are exposed in `unassigned`, and every supported user CEFR level (`A1`–`C2`) is initialized to zero.
+
 Do not change database schema, endpoint URLs, property names, or business rules merely as a side effect of introducing DTOs.
 
 ## 13. Tests

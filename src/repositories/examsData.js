@@ -227,7 +227,7 @@ const getAssignedExams = async (
     }
 
     // Solo asignaciones con alumnos pendientes
-    if (onlyPending) {
+    if (onlyPending === true || onlyPending === "true") {
         conditions.push(`COALESCE(p.pending_students, 0) > 0`);
     }
 
@@ -321,6 +321,7 @@ const getAssignedExams = async (
         OFFSET $${values.length + 2}
     `;
 
+
     const countQuery = `
         ${baseCTE}
         SELECT COUNT(*)::INTEGER AS total_items
@@ -388,10 +389,206 @@ const getExamDataByAttempt = async (attemptId) => {
     return result.rows[0];
 }
 
+const isTeacherOfGroup = async (teacherId, groupId) => {
+    const result = await pool.query(
+        `
+        SELECT EXISTS (
+            SELECT 1
+            FROM group_users
+            WHERE user_id = $1
+              AND group_id = $2
+              AND role = 'teacher'
+        ) AS is_teacher
+        `,
+        [teacherId, groupId]
+    );
+
+    return result.rows[0].is_teacher;
+};
+
+const studentLevelScopeCtes = `
+    WITH scoped_groups AS (
+        SELECT
+            g.id,
+            g.name,
+            g.career_id,
+            c.name AS career_name
+        FROM groups g
+        LEFT JOIN careers c
+            ON c.id = g.career_id
+        WHERE
+            ($2 = 'admin' OR EXISTS (
+                SELECT 1
+                FROM group_users gu_teacher
+                WHERE gu_teacher.group_id = g.id
+                  AND gu_teacher.user_id = $1
+                  AND gu_teacher.role = 'teacher'
+            ))
+            AND ($3::INTEGER IS NULL OR g.id = $3)
+            AND ($4::INTEGER IS NULL OR g.career_id = $4)
+    ),
+    student_rows AS (
+        SELECT
+            u.id,
+            u.en_level,
+            u.fr_level,
+            u.career_id,
+            sg.id AS group_id
+        FROM users u
+        LEFT JOIN group_users gu_student
+            ON gu_student.user_id = u.id
+           AND gu_student.role = 'student'
+        LEFT JOIN scoped_groups sg
+            ON sg.id = gu_student.group_id
+        WHERE
+            u.role = 'student'
+            AND u.is_active = TRUE
+            AND (
+                (
+                    $2 = 'admin'
+                    AND (
+                        ($3::INTEGER IS NULL AND $4::INTEGER IS NULL)
+                        OR sg.id IS NOT NULL
+                        OR ($4::INTEGER IS NOT NULL AND u.career_id = $4)
+                    )
+                )
+                OR ($2 = 'teacher' AND sg.id IS NOT NULL)
+            )
+    ),
+    scoped_students AS (
+        SELECT
+            id,
+            en_level,
+            fr_level
+        FROM student_rows
+        GROUP BY id, en_level, fr_level
+    ),
+    student_group_memberships AS (
+        SELECT DISTINCT
+            id AS student_id,
+            en_level,
+            fr_level,
+            group_id
+        FROM student_rows
+        WHERE group_id IS NOT NULL
+    )
+`;
+
+const getStudentLevels = async (userId, role, groupId = null, careerId = null) => {
+    const values = [userId, role, groupId, careerId];
+
+    const summariesQuery = `
+        ${studentLevelScopeCtes},
+        languages(language) AS (
+            VALUES ('en'::TEXT), ('fr'::TEXT)
+        ),
+        level_values(level) AS (
+            VALUES
+                ('A1'::TEXT),
+                ('A2'::TEXT),
+                ('B1'::TEXT),
+                ('B2'::TEXT),
+                ('C1'::TEXT),
+                ('C2'::TEXT),
+                (NULL::TEXT)
+        ),
+        group_student_counts AS (
+            SELECT group_id, COUNT(DISTINCT student_id)::INTEGER AS student_count
+            FROM student_group_memberships
+            GROUP BY group_id
+        ),
+        group_level_counts AS (
+            SELECT
+                sg.id AS group_id,
+                sg.name AS group_name,
+                sg.career_id,
+                sg.career_name,
+                COALESCE(gsc.student_count, 0)::INTEGER AS student_count,
+                languages.language,
+                level_values.level,
+                COUNT(DISTINCT sgm.student_id)::INTEGER AS level_count
+            FROM scoped_groups sg
+            CROSS JOIN languages
+            CROSS JOIN level_values
+            LEFT JOIN group_student_counts gsc
+                ON gsc.group_id = sg.id
+            LEFT JOIN student_group_memberships sgm
+                ON sgm.group_id = sg.id
+               AND (
+                    CASE
+                        WHEN languages.language = 'en' THEN sgm.en_level
+                        ELSE sgm.fr_level
+                    END
+                ) IS NOT DISTINCT FROM level_values.level
+            GROUP BY
+                sg.id,
+                sg.name,
+                sg.career_id,
+                sg.career_name,
+                gsc.student_count,
+                languages.language,
+                level_values.level
+        ),
+        total_student_count AS (
+            SELECT COUNT(*)::INTEGER AS student_count
+            FROM scoped_students
+        ),
+        total_level_counts AS (
+            SELECT
+                languages.language,
+                level_values.level,
+                COUNT(DISTINCT ss.id)::INTEGER AS level_count
+            FROM languages
+            CROSS JOIN level_values
+            LEFT JOIN scoped_students ss
+                ON (
+                    CASE
+                        WHEN languages.language = 'en' THEN ss.en_level
+                        ELSE ss.fr_level
+                    END
+                ) IS NOT DISTINCT FROM level_values.level
+            GROUP BY languages.language, level_values.level
+        )
+        SELECT
+            'total'::TEXT AS scope,
+            NULL::INTEGER AS group_id,
+            NULL::TEXT AS group_name,
+            NULL::INTEGER AS career_id,
+            NULL::TEXT AS career_name,
+            total_student_count.student_count,
+            total_level_counts.language,
+            total_level_counts.level,
+            total_level_counts.level_count
+        FROM total_level_counts
+        CROSS JOIN total_student_count
+
+        UNION ALL
+
+        SELECT
+            'group'::TEXT AS scope,
+            group_id,
+            group_name,
+            career_id,
+            career_name,
+            student_count,
+            language,
+            level,
+            level_count
+        FROM group_level_counts
+        ORDER BY scope, group_name NULLS FIRST, language, level NULLS LAST
+    `;
+
+    const summariesResult = await pool.query(summariesQuery, values);
+
+    return { summaries: summariesResult.rows };
+};
+
 module.exports = {
     getLastExam,
     getPendingReviews,
     getAssignedExams,
     getPendingQuestions,
-    getExamDataByAttempt
+    getExamDataByAttempt,
+    isTeacherOfGroup,
+    getStudentLevels
 }

@@ -4,7 +4,7 @@ const checkHasTeacherPrivileges = ( req, res, next ) => {
     const { role } = req.user;
 
     if (role !== 'teacher' && role !== "admin"){
-        next(new ForbiddenError("Forbidden!"));
+        return next(new ForbiddenError("Forbidden!"));
     }
 
     next();

@@ -224,6 +224,8 @@ The `cefr_levels` table requires a `language` value. Seed data must include the 
 
 Use the correct language's CEFR records when determining a level. Do not infer a language from the student's current level.
 
+Student-level charts report only aggregate counts from current `users.en_level` and `users.fr_level` values, not historical examination results or individual student records, and include active students only. Administrators may filter by one group, one career, or all active students. Teachers may query all active students in groups where their `group_users` membership role is `teacher`, or filter to one such group. A group filter and career filter cannot be combined. Distributions are reported separately for English and French; missing levels count as unassigned, and per-group breakdowns are limited to groups in the requested data scope.
+
 The precise aggregation formula for combining section scores into an overall score is not fully specified here. Inspect the scoring service before modifying it; do not invent weights or averages.
 
 ## 13. Pagination and list endpoints

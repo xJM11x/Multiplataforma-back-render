@@ -18,6 +18,12 @@ router.get('/pending-reviews',
     examsDataController.getPendingReviews
 )
 
+router.get('/student-levels',
+    checkUserToken,
+    checkHasTeacherPrivileges,
+    examsDataController.getStudentLevels
+)
+
 
 router.post('/assigned-exams',
     checkUserToken,

@@ -1,4 +1,5 @@
 const { examsDataRepository } = require("../repositories");
+const { BadRequestError, ForbiddenError } = require("../utils/errors");
 
 const getLastExam = async (userId) => {
     const exam = await examsDataRepository.getLastExam(userId);
@@ -35,9 +36,30 @@ const getAssignedExams = async (
     onlyPending
 );
 
+const getStudentLevels = async (userId, role, { groupId = null, careerId = null } = {}) => {
+    if (groupId !== null && careerId !== null) {
+        throw new BadRequestError("Filter by either groupId or careerId, not both");
+    }
+
+    if (role === "teacher" && careerId !== null) {
+        throw new ForbiddenError("Teachers can only filter by their groups");
+    }
+
+    if (
+        role === "teacher"
+        && groupId !== null
+        && !(await examsDataRepository.isTeacherOfGroup(userId, groupId))
+    ) {
+        throw new ForbiddenError("You do not have access to this group");
+    }
+
+    return examsDataRepository.getStudentLevels(userId, role, groupId, careerId);
+};
+
 module.exports = {
     getLastExam,
     getExamDataByAttempt,
     getPendingReviews,
-    getAssignedExams
+    getAssignedExams,
+    getStudentLevels
 }

@@ -6,6 +6,24 @@ const {
     toExamDataResultDto,
     toLastExamResponseDto
 } = require("../dtos/exam-data/exam-data.mapper");
+const { toStudentLevelsResponseDto } = require("../dtos/exam-data/student-levels.mapper");
+
+const parseOptionalId = (value, fieldName) => {
+    if (value === undefined || value === "") {
+        return null;
+    }
+
+    if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) {
+        throw new BadRequestError(`${fieldName} must be a positive integer`);
+    }
+
+    const parsedValue = Number(value);
+    if (!Number.isSafeInteger(parsedValue)) {
+        throw new BadRequestError(`${fieldName} must be a positive integer`);
+    }
+
+    return parsedValue;
+};
 
 const getLastExam = async (req, res, next) => {
   const {id} = req.user;
@@ -99,9 +117,27 @@ const getExamDataByAttempt = async (req,res,next) => {
     }
 }
 
+const getStudentLevels = async (req, res, next) => {
+    try {
+        const { id, role } = req.user;
+        const groupId = parseOptionalId(req.query.groupId, "groupId");
+        const careerId = parseOptionalId(req.query.careerId, "careerId");
+
+        const result = await examsDataService.getStudentLevels(id, role, {
+            groupId,
+            careerId
+        });
+
+        return res.status(200).json(toStudentLevelsResponseDto(result));
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     getLastExam,
     getPendingReviews,
     getAssignedExams,
-    getExamDataByAttempt
+    getExamDataByAttempt,
+    getStudentLevels
 }

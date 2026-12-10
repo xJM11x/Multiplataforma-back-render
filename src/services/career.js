@@ -5,8 +5,16 @@ const add = async (name) => {
     return await careerRepository.add(name);
 }
 
-const getAll = async () => {
-    return await careerRepository.getAll();
+/***
+ * Obtener todas las carreras
+ * @param {boolean} active - Indica si se deben obtener las carreras deshabilitadas o no
+ */
+const getAll = async (active) => {
+    return await careerRepository.getAll(active);
+}
+
+const update = async (id, data) => {
+    return await careerRepository.update(id, data);
 }
 
 const remove = async (id) => {
@@ -23,5 +31,6 @@ const remove = async (id) => {
 module.exports = {
     add,
     getAll,
-    remove
+    remove,
+    update
 }

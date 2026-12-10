@@ -4,15 +4,49 @@ const assert = require("node:assert/strict");
 const { examsDataRepository } = require("../repositories");
 const { examsDataService } = require("./index");
 
-test("teacher cannot select a career or combine group and career filters", async () => {
+test("teacher cannot select a career and mismatched group-career filters are rejected", async () => {
     await assert.rejects(
         examsDataService.getStudentLevels(12, "teacher", { careerId: 4 }),
         { statusCode: 403 }
     );
-    await assert.rejects(
-        examsDataService.getStudentLevels(12, "admin", { groupId: 9, careerId: 4 }),
-        { statusCode: 400 }
-    );
+
+    const originalIsGroupInCareer = examsDataRepository.isGroupInCareer;
+    examsDataRepository.isGroupInCareer = async () => false;
+
+    try {
+        await assert.rejects(
+            examsDataService.getStudentLevels(12, "admin", { groupId: 9, careerId: 4 }),
+            { statusCode: 400 }
+        );
+    } finally {
+        examsDataRepository.isGroupInCareer = originalIsGroupInCareer;
+    }
+});
+
+test("admin can combine group and career filters when the group belongs to the career", async () => {
+    const originalIsGroupInCareer = examsDataRepository.isGroupInCareer;
+    const originalGetStudentLevels = examsDataRepository.getStudentLevels;
+    const calls = [];
+
+    examsDataRepository.isGroupInCareer = async (groupId, careerId) => {
+        calls.push(["belongs", groupId, careerId]);
+        return true;
+    };
+    examsDataRepository.getStudentLevels = async (...args) => {
+        calls.push(["levels", ...args]);
+    };
+
+    try {
+        await examsDataService.getStudentLevels(12, "admin", { groupId: 9, careerId: 4 });
+    } finally {
+        examsDataRepository.isGroupInCareer = originalIsGroupInCareer;
+        examsDataRepository.getStudentLevels = originalGetStudentLevels;
+    }
+
+    assert.deepEqual(calls, [
+        ["belongs", 9, 4],
+        ["levels", 12, "admin", 9, 4]
+    ]);
 });
 
 test("teacher group filter is checked against the authenticated teacher", async () => {

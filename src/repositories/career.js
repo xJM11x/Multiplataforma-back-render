@@ -9,6 +9,15 @@ const add = async (name) => {
     return result.rows[0];
 }
 
+const update = async (id, data) => {
+    const result = await pool.query(
+        'UPDATE careers SET name = $1, is_active = $2 WHERE id = $3 RETURNING id, name, is_active',
+        [data?.name, data?.is_active, id]
+    )
+
+    return result.rows[0];
+}
+
 const getById = async (id) => {
     const result = await pool.query(
         'SELECT id, name, is_active FROM careers WHERE id = $1',
@@ -18,9 +27,14 @@ const getById = async (id) => {
     return result.rows[0];
 }
 
-const getAll = async () => {
+const getAll = async (active) => {    
+    let disabledQuery = '';
+    if(active){       
+       disabledQuery = 'WHERE is_active = TRUE';
+    }
+
     const result = await pool.query(
-        'SELECT id, name, is_active FROM careers WHERE is_active = TRUE',
+        'SELECT id, name, is_active FROM careers ' + disabledQuery,
     )
 
     return result.rows;    
@@ -48,5 +62,6 @@ module.exports = {
     getAll,
     remove,
     getById,
-    getInactives
+    getInactives,
+    update
 }

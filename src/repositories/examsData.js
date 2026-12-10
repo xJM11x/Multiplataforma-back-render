@@ -406,6 +406,22 @@ const isTeacherOfGroup = async (teacherId, groupId) => {
     return result.rows[0].is_teacher;
 };
 
+const isGroupInCareer = async (groupId, careerId) => {
+    const result = await pool.query(
+        `
+        SELECT EXISTS (
+            SELECT 1
+            FROM groups
+            WHERE id = $1
+              AND career_id = $2
+        ) AS belongs_to_career
+        `,
+        [groupId, careerId]
+    );
+
+    return result.rows[0].belongs_to_career;
+};
+
 const studentLevelScopeCtes = `
     WITH scoped_groups AS (
         SELECT
@@ -449,7 +465,11 @@ const studentLevelScopeCtes = `
                     AND (
                         ($3::INTEGER IS NULL AND $4::INTEGER IS NULL)
                         OR sg.id IS NOT NULL
-                        OR ($4::INTEGER IS NOT NULL AND u.career_id = $4)
+                        OR (
+                            $3::INTEGER IS NULL
+                            AND $4::INTEGER IS NOT NULL
+                            AND u.career_id = $4
+                        )
                     )
                 )
                 OR ($2 = 'teacher' AND sg.id IS NOT NULL)
@@ -590,5 +610,6 @@ module.exports = {
     getPendingQuestions,
     getExamDataByAttempt,
     isTeacherOfGroup,
+    isGroupInCareer,
     getStudentLevels
 }

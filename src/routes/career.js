@@ -22,4 +22,10 @@ router.delete('/:id',
     careerController.removeCareer
 )
 
+router.put('/:id',
+    checkUserToken,
+    checkHasAdminPrivileges,
+    careerController.updateCareer
+)
+
 module.exports = router;

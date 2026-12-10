@@ -18,6 +18,10 @@ router.get('/pending-reviews',
     examsDataController.getPendingReviews
 )
 
+/**
+ * Información de los niveles de los estudiantes
+ * por grupo y carrera
+ */
 router.get('/student-levels',
     checkUserToken,
     checkHasTeacherPrivileges,

@@ -38,6 +38,10 @@ test("student level query restricts scope and uses authenticated identity as par
     assert.match(captured.query, /u\.role = 'student'/);
     assert.match(captured.query, /u\.en_level/);
     assert.match(captured.query, /u\.fr_level/);
+    assert.match(
+        captured.query,
+        /\$3::INTEGER IS NULL\s+AND \$4::INTEGER IS NOT NULL\s+AND u\.career_id = \$4/
+    );
 });
 
 test("teacher group ownership check is parameterized", async () => {
@@ -57,4 +61,23 @@ test("teacher group ownership check is parameterized", async () => {
 
     assert.deepEqual(captured.values, [12, 9]);
     assert.match(captured.query, /role = 'teacher'/);
+});
+
+test("group-career relationship check is parameterized", async () => {
+    const originalQuery = pool.query;
+    let captured;
+
+    pool.query = async (query, values) => {
+        captured = { query, values };
+        return { rows: [{ belongs_to_career: true }] };
+    };
+
+    try {
+        assert.equal(await examsDataRepository.isGroupInCareer(9, 4), true);
+    } finally {
+        pool.query = originalQuery;
+    }
+
+    assert.deepEqual(captured.values, [9, 4]);
+    assert.match(captured.query, /career_id = \$2/);
 });

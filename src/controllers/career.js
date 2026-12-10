@@ -19,14 +19,28 @@ const add = async (req, res, next) => {
     }  
 }
 
-const getAll = async (req, res, next) => {
-    
+const getAll = async (req, res, next) => {    
     try{
-        const careers = await careerService.getAll();
+        const { active } = req.query;
+
+        const careers = await careerService.getAll(active);
         res.status(200).json(toCareerListResponseDto(careers));
     }
     catch (error) {
         next(error)
+    }
+}
+
+
+const updateCareer = async (req, res, next) => {
+    const { id } = req.params;
+    const { name, is_active } = req.body;
+
+    try {
+        const career = await careerService.update(id, { name, is_active });
+        res.status(200).json(toCareerResponseDto(career));
+    } catch (error) {
+        next(error);
     }
 }
 
@@ -43,5 +57,6 @@ const removeCareer = async (req,res, next) => {
 module.exports = {
     add,
     getAll,
+    updateCareer,
     removeCareer
 }

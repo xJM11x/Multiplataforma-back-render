@@ -37,12 +37,16 @@ const getAssignedExams = async (
 );
 
 const getStudentLevels = async (userId, role, { groupId = null, careerId = null } = {}) => {
-    if (groupId !== null && careerId !== null) {
-        throw new BadRequestError("Filter by either groupId or careerId, not both");
-    }
-
     if (role === "teacher" && careerId !== null) {
         throw new ForbiddenError("Teachers can only filter by their groups");
+    }
+
+    if (
+        groupId !== null
+        && careerId !== null
+        && !(await examsDataRepository.isGroupInCareer(groupId, careerId))
+    ) {
+        throw new BadRequestError("The selected group does not belong to the selected career");
     }
 
     if (

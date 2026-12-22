@@ -4,6 +4,9 @@ const { body } = require('express-validator');
 const { groupsController } = require("../controllers");
 
 const router = Router();
+const requireInstitutionAccess = require("../middlewares/requireInstitutionAccess");
+
+router.use(checkUserToken, requireInstitutionAccess);
 
 
 /**

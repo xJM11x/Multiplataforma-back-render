@@ -89,8 +89,8 @@ const getBySectionAndResource = async (itemsPerPage, page, search, resourceId) =
     return questions;
 }
  
-const getStudentAnswers = async (attemptId, itemsPerPage, page, pendingAnswers, section) => {
-    const attempt = await examRepository.getExamAttemptById(attemptId);
+const getStudentAnswers = async (attemptId, itemsPerPage, page, pendingAnswers, section, institutionId) => {
+    const attempt = await examRepository.getExamAttemptById(attemptId, institutionId);
 
     if(!attempt){
         throw new NotFoundError("Exam not found");

@@ -19,6 +19,37 @@ The database manages:
 
 ## 1. Users and academic organization
 
+### institutions
+Stores the tenant organizations.
+
+Fields:
+- id: Primary key.
+- slug: Unique stable identifier.
+- name: Institution name.
+- created_at: Creation timestamp.
+
+### user_institutions
+Many-to-many membership and institution-scoped authorization.
+
+Fields:
+- user_id: Foreign key to users.
+- institution_id: Foreign key to institutions.
+- role: student, teacher or admin within that institution.
+- career_id: Optional career for this user in this institution.
+- en_level: English proficiency level for this institution.
+- fr_level: French proficiency level for this institution.
+- is_active: Membership status in this institution.
+- joined_at: Membership timestamp.
+
+Primary key: (user_id, institution_id).
+
+`user_institutions.role` is the authoritative role for each institution. A
+user may therefore be a student in one institution and an administrator in
+another. Global platform capabilities are stored separately in
+`user_global_roles`; `super_admin` grants management of the shared
+question/resource bank, but does not grant administrator access to an
+institution.
+
 ### careers
 Stores academic careers.
 
@@ -26,9 +57,11 @@ Fields:
 - id: Primary key.
 - name: Unique career name.
 - is_active: Career status.
+- institution_id: Owning institution.
 
 ### users
-Stores students, teachers and administrators.
+Stores account identity and credentials. It does not store an institutional
+role, career, or platform role.
 
 Fields:
 - id: Primary key.
@@ -36,13 +69,24 @@ Fields:
 - name: First name.
 - last_name: Last name.
 - email: Unique email.
-- career_id: Foreign key to careers, nullable.
 - password: Hashed password.
-- role: student, teacher or admin.
 - is_active: Account status.
-- en_level: English proficiency level.
-- fr_level: French proficiency level.
 - created_at: Account creation timestamp.
+
+### user_global_roles
+Stores platform-wide capabilities independently from institution memberships.
+
+Fields:
+- user_id: Foreign key to users.
+- role: Platform role; currently `super_admin`.
+- created_at: Grant timestamp.
+
+Primary key: (user_id, role).
+
+Career and language proficiency are stored on `user_institutions`, since they
+may differ between institutions.
+The role-normalization migration also removes legacy copies of the user's
+career and proficiency from `users`.
 
 ### groups
 Stores academic groups.
@@ -51,6 +95,7 @@ Fields:
 - id: Primary key.
 - name: Unique group name.
 - career_id: Foreign key to careers.
+- institution_id: Owning institution.
 
 ### group_users
 Many-to-many relationship between users and groups.
@@ -59,6 +104,7 @@ Fields:
 - group_id: Foreign key to groups.
 - user_id: Foreign key to users.
 - role: Group membership role.
+- institution_id: Must match both the group and the user's institution membership.
 - joined_at: Membership timestamp.
 
 Primary key: (group_id, user_id).
@@ -76,6 +122,7 @@ Fields:
 - teacher_id: Foreign key to users.
 - sections: JSONB configuration of examination sections.
 - is_active: Examination status.
+- institution_id: Owning institution.
 
 The sections field stores the configuration of each examination section, including its question count and time limit.
 
@@ -87,6 +134,7 @@ Fields:
 - group_id: Target group, nullable.
 - user_id: Target student, nullable.
 - career_id: Target career, nullable.
+- institution_id: Institution containing the assignment.
 - exam_id: Foreign key to exams.
 - available_from: Availability start.
 - available_until: Availability end.
@@ -97,9 +145,13 @@ Assignment types:
 - group: Assigned to a group.
 - student: Assigned to an individual student.
 - career: Assigned to a career.
-- global: Assigned to all eligible students.
+- global: Assigned to all eligible students in `institution_id`.
 
-The check_assignment_target constraint ensures that only the corresponding assignment field is populated.
+The existing check_assignment_target constraint ensures that only the
+corresponding group/student/career target field is populated. A global
+assignment has all three target fields NULL and must have an institution.
+Composite foreign keys keep exam and target records within the assignment's
+institution.
 
 ## 3. Questions and resources
 
@@ -241,7 +293,22 @@ The language column is required.
 
 ## 7. Important business rules
 
-- Students can only access examinations assigned to them through their group, individual assignment, career or global assignment.
+- Every authenticated application request (except login/token verification and
+  the membership-list endpoint) must send `X-Institution-Id`. The backend checks
+  the caller's `user_institutions` membership and uses that membership's role
+  for authorization on every request.
+- Students can only access examinations assigned to them through their group,
+  individual assignment, career or institution-wide assignment in the active
+  institution.
+- Careers, groups, examinations and assignments belong to exactly one
+  institution. Cross-institution exam and assignment targets are rejected by
+  the database constraints.
+- Public registration creates a student membership in the migrated
+  `initial-institution`. Further memberships and institution administrators
+  must be provisioned by an authorized operator.
+- Only a platform `super_admin` may create/edit shared questions, correct
+  options and question resources. This global role does not grant
+  institution-scoped privileges.
 - Examination availability must be validated using available_from and available_until.
 - Students cannot exceed max_attempts.
 - Only one active attempt should exist per student and examination assignment.
@@ -267,3 +334,60 @@ The language column is required.
 - Use TIMESTAMPTZ consistently when timezone-aware timestamps are required.
 - Preserve existing data and relationships when modifying tables.
 - Never assume a column or table exists without checking this schema or the actual migrations.
+
+## 9. Applying the institution migrations
+
+Apply `src/db/migrations/001_institutions_and_super_admin.sql` once, with a
+database owner account, after taking a backup. It creates the initial
+`initial-institution` and associates all pre-existing careers, groups,
+examinations, assignments and users with it. Review the migration against the
+actual production schema before running it; it has not been run against the
+configured database from this workspace.
+
+After `001`, apply
+`src/db/migrations/002_normalize_user_roles.sql`. It transfers existing
+`users.global_role` values to `user_global_roles` and removes the legacy
+`users.role`, `users.career_id`, `users.global_role`, `users.en_level` and
+`users.fr_level` columns. Their institution-scoped values are read from
+`user_institutions`. The backend release using this normalized schema requires
+this migration. Apply it during a coordinated deployment window: do not run it
+while an older backend instance that still selects those columns is serving
+requests. Back up the database and test both migrations on a copy first.
+
+Grant the global question-bank role only to a specifically approved account:
+
+```sql
+INSERT INTO user_global_roles (user_id, role)
+SELECT id, 'super_admin'
+FROM users
+WHERE email = 'approved-account@example.com'
+ON CONFLICT (user_id, role) DO NOTHING;
+```
+
+Institution membership roles are managed in `user_institutions`; do not grant
+membership based on a client-supplied role. New users receive their initial
+institutional role in `user_institutions`, never in `users`. Requests select their active
+institution with the `X-Institution-Id` header, and the server validates that
+membership before processing them.
+
+## 10. Connecting the application
+
+For local development, copy `.envExample` to `.env` in the backend directory
+and set the PostgreSQL credentials, JWT secrets, and `PORT`. Do not commit
+`.env` or send database passwords in chat. Start the API with `npm run dev`;
+`npm start` runs it without the development watcher.
+
+Set `FRONTEND_ORIGINS` to the comma-separated browser origins that may call the
+API (for example, `http://localhost:5173`). In the frontend, set
+`VITE_API_URL` to the API base URL including `/api` (for example,
+`http://localhost:5000/api`). The frontend uses this base URL for API requests
+and audio URLs.
+
+For a frontend hosted on a different site over HTTPS, configure
+`COOKIE_SAME_SITE=none` and `COOKIE_SECURE=true`; the browser requires secure
+cookies for cross-site authentication. For local HTTP development, keep
+`COOKIE_SAME_SITE=lax` and `COOKIE_SECURE=false`.
+
+Before starting the application against a database, take a backup, verify the
+existing schema, and apply the institution migration once. The migration is
+not applied automatically by the server.

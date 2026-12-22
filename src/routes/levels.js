@@ -3,6 +3,9 @@ const { levelsController } = require("../controllers");
 const { checkUserToken, checkHasAdminPrivileges } = require('../middlewares');
 
 const router = Router()
+const requireInstitutionAccess = require("../middlewares/requireInstitutionAccess");
+
+router.use(checkUserToken, requireInstitutionAccess);
 
 /**
  * Obtener todos los niveles

@@ -5,6 +5,7 @@ const { checkValidations, checkUserToken, checkHasAdminPrivileges, checkHasTeach
 
 
 const router = Router();
+const requireInstitutionAccess = require("../middlewares/requireInstitutionAccess");
 
 
 router.post('/create',
@@ -15,6 +16,8 @@ router.post('/create',
     checkValidations,
     usersController.create
 )
+
+router.use(checkUserToken, requireInstitutionAccess);
 
 router.post('/students',
     checkUserToken,
@@ -61,6 +64,7 @@ router.delete('/:id',
 )
 
 router.patch('/:id',
+    checkHasAdminPrivileges,
     body('name').optional().trim().notEmpty().isLength({ min: 2 }).withMessage('Name must be at least 3 characters long'),
     body('lastName').optional().trim().notEmpty().isLength({ min: 2 }).withMessage('Last name must be at least 3 characters long'),
     body('email').optional().trim().notEmpty().isEmail().withMessage('Email is not a valid email'),

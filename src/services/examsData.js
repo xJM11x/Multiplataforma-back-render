@@ -1,20 +1,20 @@
 const { examsDataRepository } = require("../repositories");
 const { BadRequestError, ForbiddenError } = require("../utils/errors");
 
-const getLastExam = async (userId) => {
-    const exam = await examsDataRepository.getLastExam(userId);
+const getLastExam = async (userId, institutionId) => {
+    const exam = await examsDataRepository.getLastExam(userId, institutionId);
     
     return exam;
 }
 
-const getExamDataByAttempt = async (attemptId) => {
-    const exam = await examsDataRepository.getExamDataByAttempt(attemptId);
+const getExamDataByAttempt = async (attemptId, institutionId) => {
+    const exam = await examsDataRepository.getExamDataByAttempt(attemptId, institutionId);
 
     return exam;
 }
 
-const getPendingReviews = async (userId, role, page, itemsPerPage) =>
-    examsDataRepository.getPendingReviews(userId, role, page, itemsPerPage);
+const getPendingReviews = async (userId, role, institutionId, page, itemsPerPage) =>
+    examsDataRepository.getPendingReviews(userId, role, institutionId, page, itemsPerPage);
 
 const getAssignedExams = async (
     userId,
@@ -24,7 +24,8 @@ const getAssignedExams = async (
     orderBy,
     groupId,
     search,
-    onlyPending
+    onlyPending,
+    institutionId
 ) => examsDataRepository.getAssignedExams(
     userId,
     role,
@@ -33,10 +34,11 @@ const getAssignedExams = async (
     orderBy,
     groupId,
     search,
-    onlyPending
+    onlyPending,
+    institutionId
 );
 
-const getStudentLevels = async (userId, role, { groupId = null, careerId = null } = {}) => {
+const getStudentLevels = async (userId, role, { groupId = null, careerId = null } = {}, institutionId) => {
     if (role === "teacher" && careerId !== null) {
         throw new ForbiddenError("Teachers can only filter by their groups");
     }
@@ -44,7 +46,7 @@ const getStudentLevels = async (userId, role, { groupId = null, careerId = null 
     if (
         groupId !== null
         && careerId !== null
-        && !(await examsDataRepository.isGroupInCareer(groupId, careerId))
+        && !(await examsDataRepository.isGroupInCareer(groupId, careerId, institutionId))
     ) {
         throw new BadRequestError("The selected group does not belong to the selected career");
     }
@@ -52,12 +54,12 @@ const getStudentLevels = async (userId, role, { groupId = null, careerId = null 
     if (
         role === "teacher"
         && groupId !== null
-        && !(await examsDataRepository.isTeacherOfGroup(userId, groupId))
+        && !(await examsDataRepository.isTeacherOfGroup(userId, groupId, institutionId))
     ) {
         throw new ForbiddenError("You do not have access to this group");
     }
 
-    return examsDataRepository.getStudentLevels(userId, role, groupId, careerId);
+    return examsDataRepository.getStudentLevels(userId, role, groupId, careerId, institutionId);
 };
 
 module.exports = {

@@ -2,11 +2,11 @@ const pool = require("../db");
 const { paginateQuery } = require("../helpers/pagination");
 const { BadRequestError } = require("../utils/errors");
 
-const getExamById = async (examId) => {
+const getExamById = async (examId, institutionId) => {
     const result = await pool.query(
         `SELECT id, title, language, type, teacher_id, sections, is_active
-         FROM exams WHERE id = $1`,
-        [examId]
+         FROM exams WHERE id = $1 AND institution_id = $2`,
+        [examId, institutionId]
     )
     
     return result.rows[0];
@@ -28,69 +28,88 @@ const getExamByGroupExam = async (groupExam) => {
     return result.rows[0];
 }
 
-const assignToGroup = async (examId, groupId, availableUntil) => {
+const assignToGroup = async (examId, groupId, availableUntil, institutionId) => {
     const result = await pool.query(
-        `INSERT INTO group_exams (exam_id, group_id, available_until, assignment_type)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO group_exams (exam_id, group_id, available_until, assignment_type, institution_id)
+         SELECT $1, $2, $3, $4, $5
+         WHERE EXISTS (
+             SELECT 1 FROM exams e JOIN groups g ON g.id = $2
+             WHERE e.id = $1 AND e.institution_id = $5 AND g.institution_id = $5
+         )
          RETURNING id, exam_id, group_id, user_id, career_id, available_from,
-                   available_until, max_attempts, assignment_type`,
-        [examId, groupId, availableUntil, "group"]
+                   available_until, max_attempts, assignment_type, institution_id`,
+        [examId, groupId, availableUntil, "group", institutionId]
     );
 
     return result.rows[0]; 
 }
 
-const assignToStudent = async (examId, studentId, availableUntil) => {
+const assignToStudent = async (examId, studentId, availableUntil, institutionId) => {
     const result = await pool.query(
-        `INSERT INTO group_exams (exam_id, user_id, available_until, assignment_type)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO group_exams (exam_id, user_id, available_until, assignment_type, institution_id)
+         SELECT $1, $2, $3, $4, $5
+         WHERE EXISTS (
+             SELECT 1 FROM exams e
+             JOIN user_institutions ui
+                 ON ui.user_id = $2
+                AND ui.institution_id = $5
+                AND ui.role = 'student'
+                AND ui.is_active = TRUE
+             WHERE e.id = $1 AND e.institution_id = $5
+         )
          RETURNING id, exam_id, group_id, user_id, career_id, available_from,
-                   available_until, max_attempts, assignment_type`,
-        [examId, studentId, availableUntil, "student"]
+                   available_until, max_attempts, assignment_type, institution_id`,
+        [examId, studentId, availableUntil, "student", institutionId]
     )
 
     return result.rows[0];
 }
 
-const assignToCareer = async (examId, careerId, availableUntil) => {
+const assignToCareer = async (examId, careerId, availableUntil, institutionId) => {
     const result = await pool.query(
-        `INSERT INTO group_exams (exam_id, career_id, available_until, assignment_type)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO group_exams (exam_id, career_id, available_until, assignment_type, institution_id)
+         SELECT $1, $2, $3, $4, $5
+         WHERE EXISTS (
+             SELECT 1 FROM exams e JOIN careers c ON c.id = $2
+             WHERE e.id = $1 AND e.institution_id = $5 AND c.institution_id = $5
+         )
          RETURNING id, exam_id, group_id, user_id, career_id, available_from,
-                   available_until, max_attempts, assignment_type`,
-        [examId, careerId, availableUntil, "career"]
+                   available_until, max_attempts, assignment_type, institution_id`,
+        [examId, careerId, availableUntil, "career", institutionId]
     )
 
     return result.rows[0];
 }
 
-const assignToAll = async (examId, availableUntil) => {
+const assignToAll = async (examId, availableUntil, institutionId) => {
     const result = await pool.query(
-        `INSERT INTO group_exams (exam_id, available_until, assignment_type)
-         VALUES ($1, $2, $3)
+        `INSERT INTO group_exams (exam_id, available_until, assignment_type, institution_id)
+         SELECT $1, $2, $3, $4
+         WHERE EXISTS (SELECT 1 FROM exams WHERE id = $1 AND institution_id = $4)
          RETURNING id, exam_id, group_id, user_id, career_id, available_from,
-                   available_until, max_attempts, assignment_type`,
-        [examId, availableUntil, "global"]
+                   available_until, max_attempts, assignment_type, institution_id`,
+        [examId, availableUntil, "global", institutionId]
     )
 
     return result.rows[0];
 }
 
 
-const getAll = async () => {
+const getAll = async (institutionId) => {
     const result = await pool.query(
         `SELECT id, title, language, type, teacher_id, sections, is_active
-         FROM exams WHERE is_active = TRUE`
+         FROM exams WHERE is_active = TRUE AND institution_id = $1`,
+        [institutionId]
     )
 
     return result.rows;
 }
 
-const getAllForTeacher = async (teacherId) => {
+const getAllForTeacher = async (teacherId, institutionId) => {
     const result = await pool.query(
         `SELECT id, title, language, type, teacher_id, sections, is_active
-         FROM exams WHERE teacher_id = $1`,
-        [teacherId]
+         FROM exams WHERE teacher_id = $1 AND institution_id = $2`,
+        [teacherId, institutionId]
     )
 
     return result.rows;
@@ -106,7 +125,8 @@ const getAllForTeacher = async (teacherId) => {
 const getAllForStudent = async (
     studentId,
     page = 1,
-    itemsPerPage = 10
+    itemsPerPage = 10,
+    institutionId
 ) => {
 
     const query = `
@@ -136,6 +156,11 @@ const getAllForStudent = async (
 
         JOIN users student
             ON student.id = $1
+        JOIN user_institutions ui
+            ON ui.user_id = student.id
+           AND ui.institution_id = $2
+           AND ui.role = 'student'
+           AND ui.is_active = TRUE
 
         LEFT JOIN groups g
             ON g.id = ge.group_id
@@ -154,7 +179,8 @@ const getAllForStudent = async (
         ) ea ON true
 
         WHERE
-            (
+            ge.institution_id = $2
+            AND (
                 (ge.assignment_type = 'group'
                 AND gu.user_id IS NOT NULL)
 
@@ -166,7 +192,7 @@ const getAllForStudent = async (
                 OR
 
                 (ge.assignment_type = 'career'
-                AND ge.career_id = student.career_id)
+                AND ge.career_id = ui.career_id)
 
                 OR
 
@@ -188,6 +214,11 @@ const getAllForStudent = async (
 
         JOIN users student
             ON student.id = $1
+        JOIN user_institutions ui
+            ON ui.user_id = student.id
+           AND ui.institution_id = $2
+           AND ui.role = 'student'
+           AND ui.is_active = TRUE
 
         LEFT JOIN group_users gu
             ON gu.group_id = ge.group_id
@@ -202,7 +233,7 @@ const getAllForStudent = async (
             LIMIT 1
         ) ea ON true
 
-        WHERE
+        WHERE ge.institution_id = $2 AND
             (
                 (ge.assignment_type = 'group'
                 AND gu.user_id IS NOT NULL)
@@ -215,7 +246,7 @@ const getAllForStudent = async (
                 OR
 
                 (ge.assignment_type = 'career'
-                AND ge.career_id = student.career_id)
+                AND ge.career_id = ui.career_id)
 
                 OR
 
@@ -232,13 +263,13 @@ const getAllForStudent = async (
         pool,
         query,
         countQuery,
-        values: [studentId],
+        values: [studentId, institutionId],
         page,
         itemsPerPage
     });
 };
 
-const getCompletedExams = async (studentId) => {
+const getCompletedExams = async (studentId, institutionId) => {
     const result = await pool.query(
         `SELECT DISTINCT ON (ge.id)
             e.id,
@@ -274,15 +305,16 @@ const getCompletedExams = async (studentId) => {
                 ON gu.group_id = ge.group_id                           
 
             WHERE ea.student_id = $1
+            AND ge.institution_id = $2
             AND ea.is_completed = TRUE;
         `,
-        [studentId]
+        [studentId, institutionId]
     )
 
     return result.rows;
 }
 
-const getByGroup = async (groupId) => {
+const getByGroup = async (groupId, institutionId) => {
     const result = await pool.query(
         `
         SELECT
@@ -307,15 +339,15 @@ const getByGroup = async (groupId) => {
         JOIN exams e
             ON e.id = ge.exam_id
         
-        WHERE group_id = $1
+        WHERE group_id = $1 AND ge.institution_id = $2
         `,
-        [groupId]
+        [groupId, institutionId]
     )
 
     return result.rows;
 }
 
-const searchExamByStudentAndExam = async (studentId, groupExamId) =>{
+const searchExamByStudentAndExam = async (studentId, groupExamId, institutionId) =>{
     const result = await pool.query(
         `     SELECT            
             DISTINCT 
@@ -335,14 +367,26 @@ const searchExamByStudentAndExam = async (studentId, groupExamId) =>{
             JOIN users student
                 ON student.id = $1
 
+            JOIN user_institutions ui
+                ON ui.user_id = student.id
+               AND ui.institution_id = $3
+               AND ui.role = 'student'
+               AND ui.is_active = TRUE
+
             LEFT JOIN group_users gu
                 ON gu.group_id = ge.group_id
-				AND gu.user_id = 2
+				AND gu.user_id = $1
 
             LEFT JOIN groups g
                 ON g.id = ge.group_id
 
-             WHERE ge.id = $2 AND
+             WHERE ge.id = $2
+             AND ge.institution_id = $3
+             AND EXISTS (
+                 SELECT 1 FROM user_institutions ui
+                 WHERE ui.user_id = $1 AND ui.institution_id = $3
+             )
+             AND
             (
                 -- Asignado al grupo
                 (ge.assignment_type = 'group'
@@ -358,7 +402,7 @@ const searchExamByStudentAndExam = async (studentId, groupExamId) =>{
 
                 -- Asignado a la carrera
                 (ge.assignment_type = 'career'
-                AND ge.career_id = student.career_id)
+                AND ge.career_id = ui.career_id)
 
                 OR
 
@@ -367,7 +411,7 @@ const searchExamByStudentAndExam = async (studentId, groupExamId) =>{
             )			
 			;
         `,
-        [studentId, groupExamId]
+        [studentId, groupExamId, institutionId]
     )
     
     return result.rows[0];
@@ -615,23 +659,30 @@ const updateLastAnswered = async (sortOrder,attemptId) => {
     );        
 }
 
-const getExamAttemptById = async (attemptId) => {
+const getExamAttemptById = async (attemptId, institutionId = null) => {
     const result = await pool.query(
-        `SELECT id, group_exam_id, student_id, started_at, finished_at, score,
-                is_completed, last_answered, section_scores, section_levels
-         FROM exam_attempts WHERE id = $1`,
-        [attemptId]
+        `SELECT ea.id, ea.group_exam_id, ea.student_id, ea.started_at, ea.finished_at, ea.score,
+                ea.is_completed, ea.last_answered, ea.section_scores, ea.section_levels,
+                ge.institution_id
+         FROM exam_attempts ea
+         JOIN group_exams ge ON ge.id = ea.group_exam_id
+         WHERE ea.id = $1 AND ($2::BIGINT IS NULL OR ge.institution_id = $2)`,
+        [attemptId, institutionId]
     );
 
     return result.rows[0];
 }
 
-const getExamAttempt = async (attemptId, studentId) => {
+const getExamAttempt = async (attemptId, studentId, institutionId = null) => {
     const result = await pool.query(
-        `SELECT id, group_exam_id, student_id, started_at, finished_at, score,
+        `SELECT ea.id, ea.group_exam_id, ea.student_id, ea.started_at, ea.finished_at, ea.score,
                 is_completed, last_answered, section_scores, section_levels
-         FROM exam_attempts WHERE id = $1 AND student_id = $2`,
-        [attemptId, studentId]
+                , ge.institution_id
+         FROM exam_attempts ea
+         JOIN group_exams ge ON ge.id = ea.group_exam_id
+         WHERE ea.id = $1 AND ea.student_id = $2
+           AND ($3::BIGINT IS NULL OR ge.institution_id = $3)`,
+        [attemptId, studentId, institutionId]
     );
     
     const totalQuestionsResult = await pool.query(
@@ -827,7 +878,8 @@ const getStudentsByExam = async (
     page = 1,
     orderBy = "lastname",
     pendingReview,
-    search
+    search,
+    institutionId
 ) => {
     page = Math.max(1, parseInt(page, 10) || 1);
 
@@ -844,9 +896,9 @@ const getStudentsByExam = async (
 
     const ordered = orderMap[orderBy] || orderMap.lastname;
 
-    const values = [groupExamId];
+    const values = [groupExamId, institutionId];
     const conditions = [];
-    let paramIndex = 2;
+    let paramIndex = 3;
 
     // Búsqueda por nombre, apellido o matrícula
     if (search?.trim()) {
@@ -891,7 +943,11 @@ const getStudentsByExam = async (
                 u.id = gu.user_id
                 OR u.id = ge.user_id
             )
-            AND u.role = 'student'
+        JOIN user_institutions ui
+            ON ui.user_id = u.id
+           AND ui.institution_id = $2
+           AND ui.role = 'student'
+           AND ui.is_active = TRUE
 
         LEFT JOIN LATERAL (
             SELECT
@@ -959,6 +1015,7 @@ const getStudentsByExam = async (
             ON e.id = ge.exam_id
 
         WHERE ge.id = $1
+          AND ge.institution_id = $2
             ${whereFilters}
 
         ORDER BY u.id, ${ordered}
@@ -970,6 +1027,7 @@ const getStudentsByExam = async (
         ${fromJoins}
 
         WHERE ge.id = $1
+          AND ge.institution_id = $2
             ${whereFilters}
     `;
 
@@ -984,12 +1042,12 @@ const getStudentsByExam = async (
 };
 
 
-const createExam = async (sections, title, language, teacherId) => {
+const createExam = async (sections, title, language, teacherId, institutionId) => {
     const result = await pool.query(
-        `INSERT INTO exams (sections, title, language, teacher_id)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO exams (sections, title, language, teacher_id, institution_id)
+         VALUES ($1, $2, $3, $4, $5)
          RETURNING id, title, language, type, teacher_id, sections, is_active`,
-        [JSON.stringify(sections), title, language, teacherId]
+        [JSON.stringify(sections), title, language, teacherId, institutionId]
     )
 
     return result.rows[0];
@@ -1041,6 +1099,7 @@ const getExpiredAttempts = async () => {
             ea.last_answered,
             ea.section_scores,
             ea.section_levels,
+            ge.institution_id,
             COUNT(eq.*)::int AS "totalQuestions"
         FROM exam_attempts ea
 
@@ -1055,7 +1114,7 @@ const getExpiredAttempts = async () => {
               ge.available_until <= NOW()
           )
 
-        GROUP BY ea.id;
+        GROUP BY ea.id, ge.institution_id;
     `);
 
     return result.rows;

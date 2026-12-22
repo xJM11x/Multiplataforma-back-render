@@ -11,7 +11,12 @@ const listenAudio = async (req, res, next) => {
         const { audioId, attemptId } = req.body;
         const { id: studentId } = req.user;
 
-        const audioListen = await resourcesService.listenAudio(attemptId, audioId, studentId);
+        const audioListen = await resourcesService.listenAudio(
+            attemptId,
+            audioId,
+            studentId,
+            req.institutionId
+        );
         
         res.status(201).json(toAudioListenResponseDto(audioListen));
     }

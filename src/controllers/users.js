@@ -1,12 +1,13 @@
 const { usersService } = require('../services')
 const { toCreateUserInputDto, toUpdateUserInputDto } = require("../dtos/user/user.input.dto");
 const { toUserResponseDto, toUserListResponseDto } = require("../dtos/user/user.mapper");
+const { authCookieOptions } = require("../config");
 
 
 const create = async (req,res,next) => {
     
     const { passwordConfirmation } = req.body;
-    const { plate, name, email, password, lastName, role } = toCreateUserInputDto(req.body);
+    const { plate, name, email, password, lastName } = toCreateUserInputDto(req.body);
 
     if (password !== passwordConfirmation){
         return res.status(400).json({ status:400, message: "Passwords do not match"})
@@ -16,14 +17,13 @@ const create = async (req,res,next) => {
     }
     
     try {    
-        const credentials = await usersService.create({ plate, name, email, password, lastName, role });
+        const credentials = await usersService.create({ plate, name, email, password, lastName, role: "student" });
         
         const formattedCredentials = toUserResponseDto(credentials.user);
 
-        return res.cookie('accessToken',credentials.accessToken, {
-            httpOnly: true, //The cookie can only be accesed in the server
-            // sameSite: 'strict' //Only can access in the domain
-        }).status(201).json(formattedCredentials);
+        return res.cookie('accessToken', credentials.accessToken, authCookieOptions)
+            .status(201)
+            .json(formattedCredentials);
     }
     catch (error){
         next(error)        
@@ -47,7 +47,7 @@ const getAllStudents = async (req, res, next) => {
     
     const { status, groupId, teacherId, search} = req.body || {};    
     try {
-        const students = await usersService.getAllStudents(itemsPerPage, page, orderBy, status, groupId, teacherId, search);
+        const students = await usersService.getAllStudents(itemsPerPage, page, orderBy, status, groupId, teacherId, search, req.institutionId);
         res.json(toUserListResponseDto(students));
     }
     catch (error) {
@@ -74,7 +74,7 @@ const getAllTeachers = async (req, res, next) => {
     const { status, groupId, search} = req.body || {};    
 
     try {
-        const teachers = await usersService.getAllTeachers(itemsPerPage, page, orderBy, status, groupId, search);
+        const teachers = await usersService.getAllTeachers(itemsPerPage, page, orderBy, status, groupId, search, req.institutionId);
         res.json(toUserListResponseDto(teachers));
     }
     catch(error) {
@@ -102,7 +102,7 @@ const getAllAdmins = async (req, res, next) => {
     const { search } = req.body || {};    
     
     try {
-        const admins = await usersService.getAllAdmins(itemsPerPage, page, orderBy, search);
+        const admins = await usersService.getAllAdmins(itemsPerPage, page, orderBy, search, req.institutionId);
         res.json(toUserListResponseDto(admins));
     } 
     catch(error) {
@@ -114,7 +114,7 @@ const getByPlate = async (req,res,next) => {
     const { plate } = req.params
 
     try{
-        const user = await usersService.getByPlate(plate);
+        const user = await usersService.getByPlate(plate, req.institutionId);
         if(!user){
             return res.status(404).json({status:404, message: "User not found"});
         }
@@ -128,7 +128,7 @@ const getByPlate = async (req,res,next) => {
 const getById = async (req, res) => {
     const { id } = req.params
     try{
-        const user = await usersService.getById(id)
+        const user = await usersService.getById(id, req.institutionId)
         if (!user){
             return res.status(404).json({status: 404, message: "User not found", type:"custom"})
         }
@@ -143,7 +143,7 @@ const getById = async (req, res) => {
 const disableUser = async (req, res, next) => {
     const { id } = req.params
     try {
-        const user = await usersService.disableUser(id)
+        const user = await usersService.disableUser(id, req.institutionId)
         if (!user){            
             return res.status(404).json({status: 404, message: "User not found", type:"custom"})
         }
@@ -159,7 +159,7 @@ const updateUser = async (req, res, next) => {
 
     const updateData = toUpdateUserInputDto(req.body);
     try {
-        const user = await usersService.update(id, updateData)
+        const user = await usersService.update(id, updateData, req.institutionId)
         if (!user) {
             return res.status(404).json({ status: 404, message: "User not found" })
         }
@@ -175,7 +175,7 @@ const getAllByRole = async (req, res, next) => {
     const { role } = req.params;
     
     try {
-        const users = await usersService.getAllByRole(role);
+        const users = await usersService.getAllByRole(role, req.institutionId);
 
         res.json(toUserListResponseDto(users));
     }

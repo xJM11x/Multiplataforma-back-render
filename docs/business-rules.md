@@ -20,11 +20,27 @@ A user's role and identity must come from the authenticated session/token, not f
 
 ## 3. Academic organization
 
+- The platform is multi-tenant. Careers, groups, examinations and assignments
+  belong to one institution; users may belong to multiple institutions, with a
+  separate `student`, `teacher` or `admin` role in each.
+- Every authenticated institutional operation requires `X-Institution-Id`.
+  The backend resolves the caller's membership and role from the database for
+  every request; client-supplied roles are not authoritative.
+- `user_institutions.role` is the authoritative institutional role.
+- `user_global_roles.role = 'super_admin'` is a platform-level capability for
+  managing the shared question bank and correct options/resources. It does not
+  grant institution membership or institution administrator rights.
+- The database migration assigns existing data to `initial-institution`.
+  Additional memberships must be explicitly provisioned by an authorized
+  operator.
 - A career can contain groups and users.
 - A group is associated with a career.
 - `group_users` links users to groups.
-- A student may be eligible for an examination through a group, individual assignment, career assignment, or global assignment.
-- Deleting a career sets `users.career_id` to `NULL`, while groups and career assignments are configured to cascade on career deletion. Check the impact before performing destructive operations.
+- A student may be eligible for an examination through a group, individual assignment, career assignment, or institution-wide assignment.
+- Career enrollment is stored on the user's institution membership.
+  Deleting a career affects that membership, groups and career assignments;
+  check the configured constraints and impact before performing destructive
+  operations.
 
 ## 4. Examination definitions
 
@@ -218,13 +234,24 @@ The known percentage bands are:
 | C1 | 85–94 |
 | C2 | 95–100 |
 
-The supplied `users.en_level` and `users.fr_level` CHECK constraints allow A1 through C2, but not Pre-A1. If Pre-A1 must be stored for users, the schema constraint/defaults need a deliberate migration.
+The current membership-level validation supports A1 through C2. Pre-A1 storage
+requires an explicit validation/schema change if the product needs it.
 
 The `cefr_levels` table requires a `language` value. Seed data must include the intended language rows. The provided INSERT without `language` is incomplete for this schema.
 
 Use the correct language's CEFR records when determining a level. Do not infer a language from the student's current level.
 
-Student-level charts report only aggregate counts from current `users.en_level` and `users.fr_level` values, not historical examination results or individual student records, and include active students only. Administrators may filter by one group, one career, or both; when both are supplied, the group must belong to the selected career and only students in that group are included. A group and career that do not match are rejected. Teachers may query all active students in groups where their `group_users` membership role is `teacher`, or filter to one such group, and cannot filter by career. Distributions are reported separately for English and French; missing levels count as unassigned, and per-group breakdowns are limited to groups in the requested data scope.
+Student-level charts report only aggregate counts from current
+`user_institutions.en_level` and `user_institutions.fr_level` values, not
+historical examination results or individual student records, and include
+active memberships only. Administrators may filter by one group, one career,
+or both; when both are supplied, the group must belong to the selected career
+and only students in that group are included. A group and career that do not
+match are rejected. Teachers may query all active students in groups where
+their `group_users` membership role is `teacher`, or filter to one such group,
+and cannot filter by career. Distributions are reported separately for English
+and French; missing levels count as unassigned, and per-group breakdowns are
+limited to groups in the requested data scope.
 
 The precise aggregation formula for combining section scores into an overall score is not fully specified here. Inspect the scoring service before modifying it; do not invent weights or averages.
 
@@ -262,5 +289,5 @@ The following details must be verified in code or confirmed with the project own
 6. Maximum audio duration and file-size limits.
 7. Resource playback limits and enforcement.
 8. Whether answers can be edited before a section expires.
-9. Whether Pre-A1 must be stored in `users.en_level` and `users.fr_level`.
+9. Whether Pre-A1 must be stored in institution membership proficiency levels.
 10. Whether `available_from` and `available_until` are interpreted in a specific timezone.

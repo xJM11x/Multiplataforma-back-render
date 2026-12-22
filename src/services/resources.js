@@ -2,12 +2,12 @@ const { resourcesRepository, examRepository } = require("../repositories");
 const { checkLanguage } = require("../utils/check");
 const { NotFoundError, BadRequestError } = require("../utils/errors");
 
-const listenAudio = async (attemptId, audioId, studentId) => {
+const listenAudio = async (attemptId, audioId, studentId, institutionId) => {
     if(!attemptId || !audioId){
         throw new NotFoundError("Resource not found!");
     }
 
-    const attempt = examRepository.getExamAttempt(attemptId, studentId);
+    const attempt = await examRepository.getExamAttempt(attemptId, studentId, institutionId);
 
     if(!attempt){
         throw new NotFoundError('Exam not found!');

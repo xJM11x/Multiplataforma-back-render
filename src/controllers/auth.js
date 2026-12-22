@@ -3,6 +3,7 @@ const {
     toAuthUserResponseDto,
     toAuthProfileResponseDto
 } = require("../dtos/auth/auth.mapper");
+const { authCookieOptions } = require("../config");
 
 const login = async (req, res, next) => {
     if (!req.body){
@@ -12,17 +13,18 @@ const login = async (req, res, next) => {
         
     try {
         const credentials = await authService.login(email, password);        
-        res.cookie('accessToken', credentials.accessToken, {
-            httpOnly: true, //The cookie can only be accesed in the server
-            // sameSite: 'strict' //Only can access in the domain
-        }).status(200).json(toAuthUserResponseDto(credentials))
+        res.cookie('accessToken', credentials.accessToken, authCookieOptions)
+            .status(200)
+            .json(toAuthUserResponseDto(credentials))
     }catch (error){
         next(error)
     }
 }
 
 const logout = (req,res) => {
-    res.clearCookie('accessToken').status(200).json({message:"Logout successful"})
+    res.clearCookie('accessToken', authCookieOptions)
+        .status(200)
+        .json({message:"Logout successful"})
 }
 
 /*

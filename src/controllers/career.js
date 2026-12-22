@@ -7,7 +7,7 @@ const {
 const add = async (req, res, next) => {
     const { name } = req.body;
     try {
-        const career = await careerService.add(name);  
+        const career = await careerService.add(name, req.institutionId);
         res.status(201).json(toCareerResponseDto(career));
     }
     catch (error) {
@@ -23,7 +23,7 @@ const getAll = async (req, res, next) => {
     try{
         const { active } = req.query;
 
-        const careers = await careerService.getAll(active);
+        const careers = await careerService.getAll(active, req.institutionId);
         res.status(200).json(toCareerListResponseDto(careers));
     }
     catch (error) {
@@ -37,7 +37,7 @@ const updateCareer = async (req, res, next) => {
     const { name, is_active } = req.body;
 
     try {
-        const career = await careerService.update(id, { name, is_active });
+        const career = await careerService.update(id, { name, is_active }, req.institutionId);
         res.status(200).json(toCareerResponseDto(career));
     } catch (error) {
         next(error);
@@ -47,7 +47,7 @@ const updateCareer = async (req, res, next) => {
 const removeCareer = async (req,res, next) => {
     const { id } = req.params;
     try{
-        const career = await careerService.remove(id);
+        const career = await careerService.remove(id, req.institutionId);
         res.status(200).json(toCareerResponseDto(career))
     }catch (error){
         next(error)

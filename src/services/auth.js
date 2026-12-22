@@ -27,9 +27,7 @@ const login = async (email,password) => {
         name: user.name,
         lastName: user.last_name,
         email: user.email,
-        role: user.role,
-        enLevel: user.en_level,
-        frLevel: user.fr_level
+        globalRole: user.globalRole,
     }
     
     return credentials;

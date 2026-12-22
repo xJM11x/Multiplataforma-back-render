@@ -8,6 +8,7 @@ const USER_FIELDS = [
     "lastName",
     "email",
     "role",
+    "globalRole",
     "career_id",
     "careerId",
     "is_active",

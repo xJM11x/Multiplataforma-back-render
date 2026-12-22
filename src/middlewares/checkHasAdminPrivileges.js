@@ -1,10 +1,10 @@
 const { ForbiddenError } = require("../utils/errors");
 
 const checkHasAdminPrivileges = ( req, res, next ) => {
-    const { role } = req.user;
+    const role = req.institutionRole;
 
     if (role !== 'admin'){
-        next(new ForbiddenError("Forbidden!"));
+        return next(new ForbiddenError("Forbidden!"));
     }
 
     next();

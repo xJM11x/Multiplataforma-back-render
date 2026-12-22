@@ -26,7 +26,7 @@ const generateToStudent = async (req,res,next) => {
   const { id:studentId } = req.user;
   
   try {
-      const exam = await examsService.generateToStudent( studentId, groupExamId);
+      const exam = await examsService.generateToStudent(studentId, groupExamId, req.institutionId);
 
       return res.status(201).json(toAttemptResponseDto(exam));
   } 
@@ -39,7 +39,7 @@ const assignTo = async (req, res, next) => {
   const { examId, id, type, availableUntil } = toAssignExamInputDto(req.body);
 
   try {
-    const exam = await examsService.assignTo(examId, id, availableUntil, type);
+    const exam = await examsService.assignTo(examId, id, availableUntil, type, req.institutionId);
 
     return res.status(201).json(toExamAssignmentResponseDto(exam));
   } 
@@ -55,7 +55,7 @@ const assignExamToGroup = async (req, res, next) => {
   const {id} = req.user;
 
   try {
-    const exam = await examsService.assignToGroup(examId, groupId, availableUntil, id);
+    const exam = await examsService.assignToGroup(examId, groupId, availableUntil, id, req.institutionId);
 
     return res.status(201).json(toExamAssignmentResponseDto(exam));
   } 
@@ -68,7 +68,7 @@ const assignToStudent = async (req, res, next) => {
   const { examId, plate, availableUntil } = toAssignExamToStudentInputDto(req.body);
   
   try{
-    const exam = await examsService.assignToStudent(examId,  plate, availableUntil);
+    const exam = await examsService.assignToStudent(examId, plate, availableUntil, req.institutionId);
     
     return res.status(201).json(toExamAssignmentResponseDto(exam));
   }
@@ -82,7 +82,7 @@ const createExam = async (req, res, next) => {
     const { id: teacherId } = req.user
 
     try {
-        const exam = await examsService.createExam( sections, title, language, teacherId);
+        const exam = await examsService.createExam(sections, title, language, teacherId, req.institutionId);
         return res.status(201).json(toExamResponseDto(exam));
     }
     catch (error) {
@@ -92,7 +92,7 @@ const createExam = async (req, res, next) => {
 
 const getAll = async (req, res, next) => {
   try {
-    const exams = await examsService.getAll();
+    const exams = await examsService.getAll(req.institutionId);
 
     return res.status(200).json(toExamListResponseDto(exams));
   } 
@@ -105,7 +105,7 @@ const getById = async (req, res, next) => {
   const { id } = req.params;
 
   try {
-    const exam = await examsService.getById(id);
+    const exam = await examsService.getById(id, req.institutionId);
 
     return res.status(200).json(toExamResponseDto(exam));
   } 
@@ -118,7 +118,7 @@ const getAllForTeacher = async (req, res, next) => {
     const { id: teacherId } = req.user
     
     try {
-        const exams = await examsService.getAllForTeacher(teacherId);
+        const exams = await examsService.getAllForTeacher(teacherId, req.institutionId);
         return res.status(200).json(toExamListResponseDto(exams));
     }
     catch (error){
@@ -130,7 +130,7 @@ const getAllForStudent = async (req, res, next) => {
     const { id } = req.user; 
     const { page = 1, itemsPerPage = 10 } = req.query;
     try {
-        const exam = await examsService.getAllForStudent(id, page, itemsPerPage);
+        const exam = await examsService.getAllForStudent(id, page, itemsPerPage, req.institutionId);
         return res.status(200).json(toPaginatedExamResponseDto(exam));
     }
     catch (error){
@@ -141,7 +141,7 @@ const getAllForStudent = async (req, res, next) => {
 const getCompletedExams = async (req, res, next) => {
     const { id } = req.user;
     try{
-        const exams = await examsService.getCompletedExams(id);
+        const exams = await examsService.getCompletedExams(id, req.institutionId);
         return res.status(200).json(toExamListResponseDto(exams));
     }
     catch(error){
@@ -158,7 +158,7 @@ const getQuestionsForStudent = async (req, res, next) => {
   const { id:studentId } = req.user;
   
   try {
-    const exam = await examsService.getQuestionsForStudent(studentId, attemptId, itemsPerPage);
+    const exam = await examsService.getQuestionsForStudent(studentId, attemptId, itemsPerPage, req.institutionId);
 
     return res.status(200).json(toStudentQuestionsResponseDto(exam));
   } 
@@ -191,7 +191,7 @@ const studentsByExam = async (req, res, next) => {
 
   const { id:examId } = req.params;
   try {
-    const exams = await examsService.studentsByExam( examId, itemsPerPage, page, orderBy, completed, search );
+    const exams = await examsService.studentsByExam(examId, itemsPerPage, page, orderBy, completed, search, req.institutionId);
     
     return res.status(200).json(toExamStudentsResponseDto(exams));
   }
@@ -204,7 +204,7 @@ const getByGroup = async (req,res,next) => {
   const {groupId} = req.params;
 
   try{
-    const exams = await examsService.getByGroup(groupId);
+    const exams = await examsService.getByGroup(groupId, req.institutionId);
 
     return res.status(200).json(toExamGroupAssignmentListResponseDto(exams));
   }
@@ -235,7 +235,7 @@ const answerQuestion = async (req, res, next) => {
 
   
   try{
-    const examAttempt = await examsService.answerQuestion( studentId, attemptId, questionId, answerId, text, req.file);      
+    const examAttempt = await examsService.answerQuestion(studentId, attemptId, questionId, answerId, text, req.file, req.institutionId);
 
     return res.status(200).json(toAnswerResponseDto(examAttempt));
   }
@@ -249,7 +249,7 @@ const startSection = async (req, res, next) => {
   const { id: studentId } = req.user;  
 
   try{
-    const sectionResponse = await examsService.startSection(attemptId,studentId,section);
+    const sectionResponse = await examsService.startSection(attemptId, studentId, section, req.institutionId);
     return res.status(200).json(toAttemptSectionResponseDto(sectionResponse));
   }
   catch (error) {
@@ -261,7 +261,7 @@ const qualifyQuestion = async (req, res, next) => {
   const {attemptId, questionId, score} = req.body;   
 
   try{
-    const qualify = await examsService.qualifyQuestion(score, questionId, attemptId);
+    const qualify = await examsService.qualifyQuestion(score, questionId, attemptId, req.institutionId);
     if(!qualify){
       return res.status(400).json({success: false, message: "No qualified."})
     }

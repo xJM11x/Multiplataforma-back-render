@@ -3,6 +3,9 @@ const { careerController } = require("../controllers");
 const { checkUserToken, checkHasAdminPrivileges, checkHasTeacherPrivileges } = require("../middlewares");
 
 const router = Router();
+const requireInstitutionAccess = require("../middlewares/requireInstitutionAccess");
+
+router.use(checkUserToken, requireInstitutionAccess);
 
 router.post('/', 
     checkUserToken,

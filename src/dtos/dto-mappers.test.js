@@ -160,6 +160,30 @@ test("authentication DTOs preserve login and profile response contracts", () => 
         frLevel: "A2"
     });
 
+    test("authentication DTO does not invent an institution role before membership selection", () => {
+        assert.deepEqual(toAuthUserResponseDto({
+            name: "Ada",
+            last_name: "Lovelace",
+            email: "ada@example.test",
+            globalRole: "super_admin"
+        }), {
+            name: "Ada",
+            lastName: "Lovelace",
+            email: "ada@example.test",
+            globalRole: "super_admin"
+        });
+
+        assert.deepEqual(toAuthProfileResponseDto({
+            name: "Ada",
+            last_name: "Lovelace",
+            email: "ada@example.test"
+        }), {
+            name: "Ada",
+            lastName: "Lovelace",
+            email: "ada@example.test"
+        });
+    });
+
     assert.deepEqual(toAuthProfileResponseDto({
         name: "Ada",
         last_name: "Lovelace",

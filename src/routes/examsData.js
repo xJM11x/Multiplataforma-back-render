@@ -3,6 +3,9 @@ const { checkUserToken, checkHasTeacherPrivileges } = require("../middlewares");
 const { examsDataController } = require("../controllers");
 
 const router = Router()
+const requireInstitutionAccess = require("../middlewares/requireInstitutionAccess");
+
+router.use(checkUserToken, requireInstitutionAccess);
 
 /**
  *  Obtener del ultimo examen contestado

@@ -6,8 +6,7 @@ const toCreateUserInputDto = (body = {}) => ({
         "name",
         "email",
         "password",
-        "lastName",
-        "role"
+        "lastName"
     ])
 });
 

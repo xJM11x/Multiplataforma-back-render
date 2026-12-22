@@ -4,6 +4,10 @@ const { checkHasTeacherPrivileges, checkUserToken, checkHasAdminPrivileges } = r
 const upload = require("../middlewares/multer");
 
 const router = Router()
+const requireInstitutionAccess = require("../middlewares/requireInstitutionAccess");
+const checkHasSuperAdminPrivileges = require("../middlewares/checkHasSuperAdminPrivileges");
+
+router.use(checkUserToken, requireInstitutionAccess);
 
 /**
  * Escuchar audio
@@ -30,12 +34,16 @@ router.get('/:resourceId',
 
 router.put(
     "/replace/:id",
+    checkUserToken,
+    checkHasSuperAdminPrivileges,
     upload.uploadResource.single("audio"),
     resourcesController.editResource
 );
 
 router.post(
     "/add",
+    checkUserToken,
+    checkHasSuperAdminPrivileges,
     upload.uploadResource.single("audio"),
     resourcesController.addResource
 );

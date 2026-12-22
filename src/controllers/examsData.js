@@ -29,7 +29,7 @@ const getLastExam = async (req, res, next) => {
   const {id} = req.user;
 
   try {
-    const exam = await examsDataService.getLastExam(id);
+    const exam = await examsDataService.getLastExam(id, req.institutionId);
 
     return res.status(200).json(toLastExamResponseDto(exam));
   } 
@@ -40,7 +40,8 @@ const getLastExam = async (req, res, next) => {
 
 const getPendingReviews = async (req, res, next) => {
     try {
-        const { id, role } = req.user;
+        const { id } = req.user;
+        const role = req.institutionRole;
 
         const page = req.query.page ?? 1;
         const itemsPerPage = req.query.itemsPerPage ?? 10;
@@ -48,6 +49,7 @@ const getPendingReviews = async (req, res, next) => {
         const result = await examsDataService.getPendingReviews(
             id,
             role,
+            req.institutionId,
             page,
             itemsPerPage
         );
@@ -65,7 +67,8 @@ const getPendingReviews = async (req, res, next) => {
 
 const getAssignedExams = async (req, res, next) => {
     try {
-        const { id, role } = req.user;
+        const { id } = req.user;
+        const role = req.institutionRole;
 
         const {groupId, search, onlyPending} = req.body
 
@@ -79,7 +82,8 @@ const getAssignedExams = async (req, res, next) => {
             orderBy,
             groupId,
             search,
-            onlyPending
+            onlyPending,
+            req.institutionId
         );
 
         if(result){
@@ -103,7 +107,7 @@ const getExamDataByAttempt = async (req,res,next) => {
     try{
         const { attemptId } = req.params;
 
-        const result = await examsDataService.getExamDataByAttempt(attemptId);
+        const result = await examsDataService.getExamDataByAttempt(attemptId, req.institutionId);
 
         if(result){
             return res.status(200).json({
@@ -119,14 +123,15 @@ const getExamDataByAttempt = async (req,res,next) => {
 
 const getStudentLevels = async (req, res, next) => {
     try {
-        const { id, role } = req.user;
+        const { id } = req.user;
+        const role = req.institutionRole;
         const groupId = parseOptionalId(req.query.groupId, "groupId");
         const careerId = parseOptionalId(req.query.careerId, "careerId");
 
         const result = await examsDataService.getStudentLevels(id, role, {
             groupId,
             careerId
-        });
+        }, req.institutionId);
 
         return res.status(200).json(toStudentLevelsResponseDto(result));
     } catch (error) {

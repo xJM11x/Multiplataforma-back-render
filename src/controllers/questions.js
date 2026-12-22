@@ -137,7 +137,7 @@ const getStudentAnswers = async (req, res, next) => {
 
         const { attemptId, pendingAnswers, section } = req.body || {};
 
-        const questions = await questionsService.getStudentAnswers(attemptId, itemsPerPage, page, pendingAnswers, section);
+        const questions = await questionsService.getStudentAnswers(attemptId, itemsPerPage, page, pendingAnswers, section, req.institutionId);
         res.json(toPaginatedQuestionResponseDto(questions));
     }
     catch(error){

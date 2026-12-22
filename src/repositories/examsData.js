@@ -3,7 +3,7 @@ const { normalizePagination } = require("../helpers/pagination");
 
 // Informacion sobre los examenes ya contestados.
 
-const getLastExam = async (userId) => {
+const getLastExam = async (userId, institutionId) => {
     const query = `
         SELECT 
             e.language,
@@ -20,6 +20,7 @@ const getLastExam = async (userId) => {
             ON e.id = ge.exam_id
 
         WHERE ea.student_id = $1
+        AND ge.institution_id = $3
         AND ea.is_completed = TRUE
         AND e.is_active = TRUE
         AND e.language = $2
@@ -32,12 +33,12 @@ const getLastExam = async (userId) => {
     
     const resultEnglish = await pool.query(
         query,
-        [userId, "en"]
+        [userId, "en", institutionId]
     )
 
     const resultFrench = await pool.query(
         query,
-        [userId, "fr"]
+        [userId, "fr", institutionId]
     )
 
     return {
@@ -51,7 +52,7 @@ const getLastExam = async (userId) => {
 /**
  * Examenes pendientes para que los maestros/admins revisen
  */
-const getPendingReviews = async (userId, role, page = 1, limit = 10) => {
+const getPendingReviews = async (userId, role, institutionId, page = 1, limit = 10) => {
     const pagination = normalizePagination({
         page,
         itemsPerPage: limit
@@ -102,6 +103,8 @@ const getPendingReviews = async (userId, role, page = 1, limit = 10) => {
             ON g.id = ge.group_id
 
         WHERE
+            ge.institution_id = $3
+            AND
             q.section IN (3, 4)
             AND ea.review_status = 'pending'
             AND a.is_completed = TRUE
@@ -152,7 +155,7 @@ const getPendingReviews = async (userId, role, page = 1, limit = 10) => {
 
     const countResult = await pool.query(
         `SELECT COUNT(*) AS total FROM (${query}) AS pending_exams`,
-        [userId, role]
+        [userId, role, institutionId]
     );
 
     const totalItems = Number(countResult.rows[0].total);
@@ -164,9 +167,9 @@ const getPendingReviews = async (userId, role, page = 1, limit = 10) => {
                group_id, group_name, pending_answers, pending_sections
         FROM (${query}) AS pending_exams
         ORDER BY finished_at ASC NULLS LAST, attempt_id ASC
-        LIMIT $3 OFFSET $4
+        LIMIT $4 OFFSET $5
         `,
-        [userId, role, limit, offset]
+        [userId, role, institutionId, limit, offset]
     );
 
     return {
@@ -187,15 +190,16 @@ const getAssignedExams = async (
     orderBy = "name",
     groupId = null,
     search = "",
-    onlyPending = false
+    onlyPending = false,
+    institutionId
 ) => {
     const pagination = normalizePagination({ page, itemsPerPage });
     page = pagination.page;
     const limit = pagination.itemsPerPage;
     const { offset } = pagination;
 
-    const values = [userId, role];
-    const conditions = [];
+    const values = [userId, role, institutionId];
+    const conditions = ["ge.institution_id = $3"];
 
     const orderMap = {
         name: "exam_title ASC",
@@ -364,7 +368,7 @@ const getPendingQuestions = async (attemptId) => {
 }
 
 
-const getExamDataByAttempt = async (attemptId) => {
+const getExamDataByAttempt = async (attemptId, institutionId) => {
     const query = `
         SELECT
             u.name,
@@ -382,41 +386,46 @@ const getExamDataByAttempt = async (attemptId) => {
             ON ge.id = ea.group_exam_id
         JOIN exams e
             ON e.id = ge.exam_id
-        WHERE ea.id = $1    
+        WHERE ea.id = $1 AND ge.institution_id = $2
     `
-    const result = await pool.query(query, [attemptId]);
+    const result = await pool.query(query, [attemptId, institutionId]);
 
     return result.rows[0];
 }
 
-const isTeacherOfGroup = async (teacherId, groupId) => {
+const isTeacherOfGroup = async (teacherId, groupId, institutionId) => {
     const result = await pool.query(
         `
         SELECT EXISTS (
             SELECT 1
             FROM group_users
+            JOIN groups g ON g.id = group_users.group_id
             WHERE user_id = $1
               AND group_id = $2
               AND role = 'teacher'
+              AND g.institution_id = $3
         ) AS is_teacher
         `,
-        [teacherId, groupId]
+        [teacherId, groupId, institutionId]
     );
 
     return result.rows[0].is_teacher;
 };
 
-const isGroupInCareer = async (groupId, careerId) => {
+const isGroupInCareer = async (groupId, careerId, institutionId) => {
     const result = await pool.query(
         `
         SELECT EXISTS (
             SELECT 1
-            FROM groups
-            WHERE id = $1
-              AND career_id = $2
+            FROM groups g
+            JOIN careers c ON c.id = g.career_id
+            WHERE g.id = $1
+              AND g.career_id = $2
+              AND g.institution_id = $3
+              AND c.institution_id = $3
         ) AS belongs_to_career
         `,
-        [groupId, careerId]
+        [groupId, careerId, institutionId]
     );
 
     return result.rows[0].belongs_to_career;
@@ -432,7 +441,10 @@ const studentLevelScopeCtes = `
         FROM groups g
         LEFT JOIN careers c
             ON c.id = g.career_id
+           AND c.institution_id = g.institution_id
         WHERE
+            g.institution_id = $5
+            AND
             ($2 = 'admin' OR EXISTS (
                 SELECT 1
                 FROM group_users gu_teacher
@@ -446,9 +458,22 @@ const studentLevelScopeCtes = `
     student_rows AS (
         SELECT
             u.id,
-            u.en_level,
-            u.fr_level,
-            u.career_id,
+            (
+                SELECT ui.en_level
+                FROM user_institutions ui
+                WHERE ui.user_id = u.id AND ui.institution_id = $5
+            ) AS en_level,
+            (
+                SELECT ui.fr_level
+                FROM user_institutions ui
+                WHERE ui.user_id = u.id AND ui.institution_id = $5
+            ) AS fr_level,
+            (
+                SELECT ui.career_id
+                FROM user_institutions ui
+                WHERE ui.user_id = u.id
+                  AND ui.institution_id = $5
+            ) AS career_id,
             sg.id AS group_id
         FROM users u
         LEFT JOIN group_users gu_student
@@ -457,7 +482,14 @@ const studentLevelScopeCtes = `
         LEFT JOIN scoped_groups sg
             ON sg.id = gu_student.group_id
         WHERE
-            u.role = 'student'
+            EXISTS (
+                SELECT 1
+                FROM user_institutions ui
+                WHERE ui.user_id = u.id
+                  AND ui.institution_id = $5
+                  AND ui.role = 'student'
+                  AND ui.is_active = TRUE
+            )
             AND u.is_active = TRUE
             AND (
                 (
@@ -468,7 +500,12 @@ const studentLevelScopeCtes = `
                         OR (
                             $3::INTEGER IS NULL
                             AND $4::INTEGER IS NOT NULL
-                            AND u.career_id = $4
+                            AND (
+                                SELECT ui.career_id
+                                FROM user_institutions ui
+                                WHERE ui.user_id = u.id
+                                  AND ui.institution_id = $5
+                            ) = $4
                         )
                     )
                 )
@@ -494,8 +531,8 @@ const studentLevelScopeCtes = `
     )
 `;
 
-const getStudentLevels = async (userId, role, groupId = null, careerId = null) => {
-    const values = [userId, role, groupId, careerId];
+const getStudentLevels = async (userId, role, groupId = null, careerId = null, institutionId) => {
+    const values = [userId, role, groupId, careerId, institutionId];
 
     const summariesQuery = `
         ${studentLevelScopeCtes},

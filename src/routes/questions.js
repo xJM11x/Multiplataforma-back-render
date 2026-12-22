@@ -1,15 +1,20 @@
 const { Router } = require("express");
-const { checkUserToken, checkHasAdminPrivileges, checkHasTeacherPrivileges } = require('../middlewares');
+const { checkUserToken, checkHasTeacherPrivileges } = require('../middlewares');
+const requireInstitutionAccess = require("../middlewares/requireInstitutionAccess");
+const checkHasSuperAdminPrivileges = require("../middlewares/checkHasSuperAdminPrivileges");
+const checkQuestionBankReadPrivileges = require("../middlewares/checkQuestionBankReadPrivileges");
 const { questionsController } = require("../controllers");
 
 const router = Router()
+
+router.use(checkUserToken, requireInstitutionAccess);
 
 /**
  * Obtener todas las preguntas por seccion
  */
 router.post('/',
     checkUserToken,
-    checkHasTeacherPrivileges,
+    checkQuestionBankReadPrivileges,
     questionsController.getAll
 )
 
@@ -18,7 +23,7 @@ router.post('/',
  */
 router.post('/sections',
     checkUserToken,
-    checkHasTeacherPrivileges,
+    checkQuestionBankReadPrivileges,
     questionsController.getBySectionAndResource
 );
 
@@ -27,7 +32,7 @@ router.post('/sections',
  */
 router.get('/sections/all',
     checkUserToken,
-    checkHasAdminPrivileges,
+    checkQuestionBankReadPrivileges,
     questionsController.getQuestionsPerSection
 )
 
@@ -37,13 +42,13 @@ router.get('/sections/all',
  */
 router.put('/:id',
     checkUserToken,
-    checkHasAdminPrivileges,
+    checkHasSuperAdminPrivileges,
     questionsController.editQuestion
 )
 
 router.post('/add',
     checkUserToken,
-    checkHasAdminPrivileges,
+    checkHasSuperAdminPrivileges,
     questionsController.addQuestion
 )
 

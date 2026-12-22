@@ -4,6 +4,9 @@ const { checkHasTeacherPrivileges, checkUserToken, checkHasAdminPrivileges } = r
 const upload = require("../middlewares/multer");
 
 const router = Router()
+const requireInstitutionAccess = require("../middlewares/requireInstitutionAccess");
+
+router.use(checkUserToken, requireInstitutionAccess);
 
 /**
  * Crear examen

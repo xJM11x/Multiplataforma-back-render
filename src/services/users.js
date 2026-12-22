@@ -1,5 +1,6 @@
 const bcrypt = require('bcrypt');
-const { usersRepository } = require('../Repositories');
+const { BadRequestError } = require('../utils/errors');
+const { usersRepository } = require('../repositories');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET } = require('../config');
 
@@ -19,39 +20,39 @@ const create = async user => {
     return credentials;    
 }
 
-const getAllStudents = async (itemsPerPage, page, orderBy, status, groupId, teacherId, search) => {
-    return await usersRepository.getAllStudents(itemsPerPage, page, orderBy, status, groupId, teacherId, search);
+const getAllStudents = async (itemsPerPage, page, orderBy, status, groupId, teacherId, search, institutionId) => {
+    return await usersRepository.getAllStudents(itemsPerPage, page, orderBy, status, groupId, teacherId, search, institutionId);
 }
 
-const getAllTeachers = async (itemsPerPage, page, orderBy, status, groupId, search) => {
-    return await usersRepository.getAllTeachers(itemsPerPage, page, orderBy, status, groupId, search);
+const getAllTeachers = async (itemsPerPage, page, orderBy, status, groupId, search, institutionId) => {
+    return await usersRepository.getAllTeachers(itemsPerPage, page, orderBy, status, groupId, search, institutionId);
 }
 
-const getAllAdmins = async (itemsPerPage, page, orderBy, search) => {
-    return await usersRepository.getAllAdmins(itemsPerPage, page, orderBy, search);
+const getAllAdmins = async (itemsPerPage, page, orderBy, search, institutionId) => {
+    return await usersRepository.getAllAdmins(itemsPerPage, page, orderBy, search, institutionId);
 }
 
-const getById = async id => {
-    return await usersRepository.getById(id);
+const getById = async (id, institutionId) => {
+    return await usersRepository.getById(id, institutionId);
 }
 
-const getByPlate = async plate => {
-    return await usersRepository.getByPlate(plate);
+const getByPlate = async (plate, institutionId) => {
+    return await usersRepository.getByPlate(plate, institutionId);
 }
 
-const update = async (id, data) => {        
-    return await usersRepository.update(id, data);
+const update = async (id, data, institutionId) => {
+    return await usersRepository.update(id, data, institutionId);
 }
 
-const disableUser = async id => {
-    return await usersRepository.disableUser(id);
+const disableUser = async (id, institutionId) => {
+    return await usersRepository.disableUser(id, institutionId);
 }
 
-const getAllByRole = async role => {
+const getAllByRole = async (role, institutionId) => {
     if(role !== "teacher" && role !== "admin" && role !== "all"){    
         throw new BadRequestError('Role not permited');    
     }
-    return await usersRepository.getAllByRole(role);
+    return await usersRepository.getAllByRole(role, institutionId);
 }
 
 module.exports = {

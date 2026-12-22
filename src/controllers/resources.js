@@ -64,7 +64,7 @@ const getResourceById = async (req, res, next) => {
     }
 }
 
-const editResource = async (req, res) => {
+const editResource = async (req, res, next) => {
     try {        
         const { id } = req.params;
         const { type, title, reading_text } = req.body;
@@ -93,11 +93,21 @@ const addResource = async (req, res, next) => {
     }
 };
 
+const deleteResource = async (req, res, next) => {
+    try {
+        const resource = await resourcesService.deleteResource(req.params.id);
+        res.status(200).json({ id: resource.id, message: "Resource deleted" });
+    } catch (error) {
+        next(error);
+    }
+};
+
 
 module.exports = {
     listenAudio,
     getResourcesBySection,
     getResourceById,
     editResource,
-    addResource
+    addResource,
+    deleteResource
 }

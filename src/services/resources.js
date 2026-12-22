@@ -52,7 +52,7 @@ const getResourcesBySection = async (itemsPerPage, page, search, language, secti
 
 const editResource = async (id, type, title, readingText = "", file) => {
 
-    const resource = resourcesRepository.getResourceById(id);
+    const resource = await resourcesRepository.getResourceById(id);
 
     if(!resource){
         throw new NotFoundError("Resource not found");
@@ -87,9 +87,7 @@ const addResource = async (type, title, readingText = "", file, section, languag
     let audioUrl = "";
     if (type === "audio") {
         if (!file) {
-            return res.status(400).json({
-                message: "Audio file is required"
-            });
+            throw new BadRequestError("Audio file is required");
         }
 
         audioUrl = `/audio/${file.filename}`;
@@ -108,11 +106,20 @@ const addResource = async (type, title, readingText = "", file, section, languag
     }
 }
 
+const deleteResource = async (resourceId) => {
+    const deleted = await resourcesRepository.deleteResource(resourceId);
+    if (!deleted) {
+        throw new NotFoundError("Resource not found");
+    }
+    return deleted;
+}
+
 
 module.exports = {
     listenAudio,
     getResourcesBySection,
     getResourceById,
     editResource,
-    addResource
+    addResource,
+    deleteResource
 }

@@ -40,6 +40,13 @@ router.put(
     resourcesController.editResource
 );
 
+router.delete(
+    "/:id",
+    checkUserToken,
+    checkHasSuperAdminPrivileges,
+    resourcesController.deleteResource
+);
+
 router.post(
     "/add",
     checkUserToken,

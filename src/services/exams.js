@@ -231,6 +231,22 @@ const getById = async (id, institutionId) => {
     return await examRepository.getExamById(id, institutionId);
 }
 
+const updateExam = async (id, institutionId, data) => {
+    const exam = await examRepository.updateExam(id, institutionId, data);
+    if (!exam) {
+        throw new NotFoundError("Exam not found");
+    }
+    return exam;
+}
+
+const deactivateExam = async (id, institutionId) => {
+    const exam = await examRepository.deactivateExam(id, institutionId);
+    if (!exam) {
+        throw new NotFoundError("Exam not found");
+    }
+    return exam;
+}
+
 const getAllForTeacher = async (teacherId, institutionId) => {
     const exams = await examRepository.getAllForTeacher(teacherId, institutionId);
 
@@ -775,6 +791,8 @@ module.exports = {
   createExam,
   getAll,
   getById,
+  updateExam,
+  deactivateExam,
   getAllForTeacher,
   getAllForStudent,
   getExamAttempt,

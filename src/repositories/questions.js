@@ -381,6 +381,47 @@ const editQuestion = async (id, data) => {
     }
 };
 
+const deleteQuestion = async (id) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const existing = await client.query(
+            "SELECT id FROM questions WHERE id = $1 FOR UPDATE",
+            [id]
+        );
+        if (existing.rowCount === 0) {
+            await client.query("ROLLBACK");
+            return null;
+        }
+
+        await client.query(
+            "DELETE FROM question_options WHERE question_id = $1",
+            [id]
+        );
+        const result = await client.query(
+            "DELETE FROM questions WHERE id = $1 RETURNING id",
+            [id]
+        );
+        await client.query("COMMIT");
+        return result.rows[0];
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+};
+
+const deleteOption = async (questionId, optionId) => {
+    const result = await pool.query(
+        `DELETE FROM question_options
+         WHERE question_id = $1 AND id = $2
+         RETURNING id`,
+        [questionId, optionId]
+    );
+    return result.rows[0];
+};
+
 const addQuestion = async (data) => {
     const questionResult = await pool.query(
         `
@@ -639,6 +680,8 @@ module.exports = {
     addQuestionToStudentExam,
     getAll,
     editQuestion,
+    deleteQuestion,
+    deleteOption,
     addQuestion,
     addMultipleAnswerQuestion,
     getStudentAnswers,

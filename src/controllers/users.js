@@ -3,6 +3,38 @@ const { toCreateUserInputDto, toUpdateUserInputDto } = require("../dtos/user/use
 const { toUserResponseDto, toUserListResponseDto } = require("../dtos/user/user.mapper");
 const { authCookieOptions } = require("../config");
 
+const createInstitutionMember = async (req, res, next) => {
+    const { plate, name, email, password, lastName, role, careerId } = req.body;
+
+    try {
+        const user = await usersService.createInstitutionMember({
+            plate,
+            name,
+            email,
+            password,
+            lastName,
+            role,
+            careerId: careerId || null
+        }, req.institutionId);
+        res.status(201).json(toUserResponseDto(user));
+    } catch (error) {
+        next(error);
+    }
+};
+
+const addInstitutionMembership = async (req, res, next) => {
+    const { userId, role, careerId } = req.body;
+    try {
+        const membership = await usersService.addInstitutionMembership(
+            userId,
+            { role, careerId: careerId || null },
+            req.institutionId
+        );
+        res.status(200).json(membership);
+    } catch (error) {
+        next(error);
+    }
+};
 
 const create = async (req,res,next) => {
     
@@ -45,7 +77,10 @@ const getAllStudents = async (req, res, next) => {
         orderBy = "+lastname"
     } = req.query;
     
-    const { status, groupId, teacherId, search} = req.body || {};    
+    const { status, groupId, teacherId: requestedTeacherId, search} = req.body || {};
+    const teacherId = req.institutionRole === "teacher"
+        ? req.user.id
+        : requestedTeacherId;
     try {
         const students = await usersService.getAllStudents(itemsPerPage, page, orderBy, status, groupId, teacherId, search, req.institutionId);
         res.json(toUserListResponseDto(students));
@@ -125,10 +160,11 @@ const getByPlate = async (req,res,next) => {
     }
 }
 
-const getById = async (req, res) => {
+const getById = async (req, res, next) => {
     const { id } = req.params
     try{
-        const user = await usersService.getById(id, req.institutionId)
+        const teacherId = req.institutionRole === "teacher" ? req.user.id : null;
+        const user = await usersService.getById(id, req.institutionId, teacherId)
         if (!user){
             return res.status(404).json({status: 404, message: "User not found", type:"custom"})
         }
@@ -186,6 +222,8 @@ const getAllByRole = async (req, res, next) => {
 
 
 module.exports = {
+    createInstitutionMember,
+    addInstitutionMembership,
     create,
     getAllStudents,
     getAllTeachers,

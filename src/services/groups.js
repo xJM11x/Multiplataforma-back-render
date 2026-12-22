@@ -25,7 +25,27 @@ const getAll = async (itemsPerPage, page, orderBy, search, institutionId) => {
     return await groupsRepository.getAll(itemsPerPage, page, orderBy, search, institutionId);
 }
 
-const getStudents = async (groupId, itemsPerPage, page, orderBy, search, institutionId) => {
+const getStudents = async (
+    groupId,
+    itemsPerPage,
+    page,
+    orderBy,
+    search,
+    institutionId,
+    requesterId,
+    role
+) => {
+    if (role === "teacher") {
+        const group = await groupsRepository.getByIdAndTeacher(
+            groupId,
+            requesterId,
+            institutionId
+        );
+        if (!group) {
+            throw new NotFoundError("Group not found");
+        }
+    }
+
     return await groupsRepository.getStudents(groupId, itemsPerPage, page, orderBy, search, institutionId);
 }
 
@@ -37,6 +57,18 @@ const getById = async (id, institutionId) => {
     }
 
     return groupFound;
+}
+
+const getByIdForUser = async (id, institutionId, userId, role) => {
+    if (role === "teacher") {
+        const group = await groupsRepository.getByIdAndTeacher(id, userId, institutionId);
+        if (!group) {
+            throw new NotFoundError("Group not found");
+        }
+        return group;
+    }
+
+    return getById(id, institutionId);
 }
 
 const getForTeacher = async (teacherId, institutionId) => {
@@ -101,7 +133,7 @@ const addStudentByPlate = async (groupId,plate, institutionId) => {
     return await groupsRepository.addUserToGroup(groupId, student.id, "student", institutionId);
 }
 
-const removeStudent = async (groupId, studentId, institutionId) => {
+const removeStudent = async (groupId, studentId, institutionId, requesterId, role) => {
     const student = await usersRepository.getById(studentId);
 
     if (!student){
@@ -112,6 +144,13 @@ const removeStudent = async (groupId, studentId, institutionId) => {
 
     if (!group){
         throw new NotFoundError('Group not found!');
+    }
+
+    if (
+        role === "teacher"
+        && !(await groupsRepository.getByIdAndTeacher(groupId, requesterId, institutionId))
+    ) {
+        throw new NotFoundError("Group not found");
     }
 
     const userExist = await groupsRepository.checkStudentInGroup(groupId, student.id);
@@ -180,6 +219,7 @@ module.exports= {
     create,
     getAll,
     getById,
+    getByIdForUser,
     getForTeacher,
     addStudent,
     addStudentByPlate,

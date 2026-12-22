@@ -102,6 +102,27 @@ const editQuestion = async (req, res, next) =>  {
     }
 }
 
+const deleteQuestion = async (req, res, next) => {
+    try {
+        const deleted = await questionsService.deleteQuestion(req.params.id);
+        res.status(200).json({ id: deleted.id, message: "Question deleted" });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const deleteOption = async (req, res, next) => {
+    try {
+        const deleted = await questionsService.deleteOption(
+            req.params.id,
+            req.params.optionId
+        );
+        res.status(200).json({ id: deleted.id, message: "Answer option deleted" });
+    } catch (error) {
+        next(error);
+    }
+};
+
 const addQuestion = async (req, res, next) =>  {
     try {
         const {
@@ -149,6 +170,8 @@ module.exports = {
     getAll,        
     getQuestionsPerSection,
     editQuestion,
+    deleteQuestion,
+    deleteOption,
     getBySectionAndResource,
     addQuestion,
     getStudentAnswers

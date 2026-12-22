@@ -18,15 +18,32 @@ const USER_PROFILE_COLUMNS = `
     ) AS "globalRole"
 `;
 
-const getById = async (id, institutionId = null) => {
+const getById = async (id, institutionId = null, teacherId = null) => {
     const query = institutionId === null
         ? `SELECT ${USER_PROFILE_COLUMNS} FROM users u WHERE u.id = $1`
         : `SELECT ${USER_PROFILE_COLUMNS}, ui.role, ui.career_id,
                   ui.is_active, ui.en_level, ui.fr_level
            FROM users u
            JOIN user_institutions ui ON ui.user_id = u.id
-           WHERE u.id = $1 AND ui.institution_id = $2 AND ui.is_active = TRUE`;
-    const values = institutionId === null ? [id] : [id, institutionId];
+           WHERE u.id = $1
+             AND ui.institution_id = $2
+             AND ui.is_active = TRUE
+             AND ($3::integer IS NULL OR u.id = $3 OR (
+                 ui.role = 'student'
+                 AND EXISTS (
+                     SELECT 1
+                     FROM group_users student_group
+                     JOIN group_users teacher_group
+                       ON teacher_group.group_id = student_group.group_id
+                      AND teacher_group.user_id = $3
+                      AND teacher_group.role = 'teacher'
+                      AND teacher_group.institution_id = $2
+                     WHERE student_group.user_id = u.id
+                       AND student_group.role = 'student'
+                       AND student_group.institution_id = $2
+                 )
+             ))`;
+    const values = institutionId === null ? [id] : [id, institutionId, teacherId || null];
     const result = await pool.query(query, values);
     
     return result.rows[0];
@@ -72,6 +89,59 @@ const create = async ({plate, name, email, password, lastName, role}) => {
 
     return result.rows[0];
 }
+
+const createInstitutionMember = async (
+    { plate, name, email, password, lastName, role, careerId },
+    institutionId
+) => {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+        const userResult = await client.query(
+            `INSERT INTO users (plate, name, email, password, last_name)
+             VALUES ($1, $2, $3, $4, $5)
+             RETURNING id, plate, name, email, last_name, created_at`,
+            [plate || null, name, email, password, lastName]
+        );
+        const user = userResult.rows[0];
+        const membershipResult = await client.query(
+            `INSERT INTO user_institutions
+                (user_id, institution_id, role, career_id)
+             VALUES ($1, $2, $3, $4)
+             RETURNING role, career_id, is_active, en_level, fr_level`,
+            [user.id, institutionId, role, careerId || null]
+        );
+
+        await client.query("COMMIT");
+        return { ...user, ...membershipResult.rows[0] };
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+};
+
+const addInstitutionMembership = async (
+    userId,
+    institutionId,
+    { role, careerId }
+) => {
+    const result = await pool.query(
+        `INSERT INTO user_institutions
+            (user_id, institution_id, role, career_id, is_active)
+         VALUES ($1, $2, $3, $4, TRUE)
+         ON CONFLICT (user_id, institution_id)
+         DO UPDATE SET role = EXCLUDED.role,
+                       career_id = EXCLUDED.career_id,
+                       is_active = TRUE
+         RETURNING user_id, institution_id, role, career_id, is_active`,
+        [userId, institutionId, role, careerId || null]
+    );
+
+    return result.rows[0];
+};
 
 const updateLevel = async (id, type, level, institutionId) => {
     let column;
@@ -542,7 +612,9 @@ const update = async (id, data, institutionId) => {
          updated_membership AS (
             UPDATE user_institutions
             SET en_level = COALESCE($6, en_level),
-                fr_level = COALESCE($7, fr_level)
+                fr_level = COALESCE($7, fr_level),
+                career_id = CASE WHEN $8::boolean THEN $9 ELSE career_id END,
+                role = COALESCE($10, role)
             WHERE user_id = $1 AND institution_id = $2 AND is_active = TRUE
             RETURNING user_id, role, career_id, is_active, en_level, fr_level
          )
@@ -563,7 +635,10 @@ const update = async (id, data, institutionId) => {
             data.last_name || null,
             data.email || null,
             data.en_level || null,
-            data.fr_level || null
+            data.fr_level || null,
+            Object.prototype.hasOwnProperty.call(data, "career_id"),
+            data.career_id || null,
+            data.role || null
         ]
     );
     return result.rows[0];
@@ -619,6 +694,8 @@ const isBoolean = (variable) => typeof variable === "boolean";
 
 module.exports = {
   create,  
+  createInstitutionMember,
+  addInstitutionMembership,
   getById,
   getCredentialsByEmail,
   getByPlate,

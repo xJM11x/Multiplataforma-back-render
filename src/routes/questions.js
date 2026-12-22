@@ -46,6 +46,18 @@ router.put('/:id',
     questionsController.editQuestion
 )
 
+router.delete('/:id',
+    checkUserToken,
+    checkHasSuperAdminPrivileges,
+    questionsController.deleteQuestion
+)
+
+router.delete('/:id/options/:optionId',
+    checkUserToken,
+    checkHasSuperAdminPrivileges,
+    questionsController.deleteOption
+)
+
 router.post('/add',
     checkUserToken,
     checkHasSuperAdminPrivileges,

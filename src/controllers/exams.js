@@ -114,6 +114,30 @@ const getById = async (req, res, next) => {
   }
 }
 
+const updateExam = async (req, res, next) => {
+  const { id } = req.params;
+  const { title, language, sections } = req.body || {};
+  try {
+    const exam = await examsService.updateExam(id, req.institutionId, {
+      title,
+      language,
+      sections
+    });
+    return res.status(200).json(toExamResponseDto(exam));
+  } catch (error) {
+    next(error);
+  }
+}
+
+const deactivateExam = async (req, res, next) => {
+  try {
+    const exam = await examsService.deactivateExam(req.params.id, req.institutionId);
+    return res.status(200).json(toExamResponseDto(exam));
+  } catch (error) {
+    next(error);
+  }
+}
+
 const getAllForTeacher = async (req, res, next) => {
     const { id: teacherId } = req.user
     
@@ -284,6 +308,8 @@ module.exports = {
   assignTo,
   getAll,
   getById,
+  updateExam,
+  deactivateExam,
   getAllForTeacher,
   getAllForStudent,
   getQuestionsForStudent,

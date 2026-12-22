@@ -100,7 +100,7 @@ router.put('/:groupId/teacher/:teacherId',
  */
 router.delete('/:groupId/students/:studentId',
     checkUserToken,
-    checkHasAdminPrivileges,
+    checkHasTeacherPrivileges,
     groupsController.removeStudent
 )
 

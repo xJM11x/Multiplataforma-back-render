@@ -72,7 +72,30 @@ test("institutional user profile reads role and levels from its membership", asy
     assert.match(capturedQuery, /ui\.career_id/);
     assert.match(capturedQuery, /ui\.en_level/);
     assert.doesNotMatch(capturedQuery, /u\.(role|career_id|global_role|en_level|fr_level)\b/);
-    assert.deepEqual(capturedValues, [5, 12]);
+    assert.deepEqual(capturedValues, [5, 12, null]);
+});
+
+test("teacher profile lookup is limited to the teacher or their own group's students", async () => {
+    const originalQuery = pool.query;
+    let capturedQuery;
+    let capturedValues;
+
+    pool.query = async (query, values) => {
+        capturedQuery = query;
+        capturedValues = values;
+        return { rows: [] };
+    };
+
+    try {
+        await usersRepository.getById(5, 12, 21);
+    } finally {
+        pool.query = originalQuery;
+    }
+
+    assert.match(capturedQuery, /u\.id = \$3/);
+    assert.match(capturedQuery, /JOIN group_users teacher_group/);
+    assert.match(capturedQuery, /teacher_group\.user_id = \$3/);
+    assert.deepEqual(capturedValues, [5, 12, 21]);
 });
 
 test("role lookup filters active memberships in the selected institution", async () => {
@@ -117,5 +140,5 @@ test("user level changes update only the selected institution membership", async
 
     assert.match(capturedQuery, /UPDATE user_institutions/);
     assert.match(capturedQuery, /institution_id = \$2/);
-    assert.deepEqual(capturedValues, [5, 12, null, null, null, "B1", null]);
+    assert.deepEqual(capturedValues, [5, 12, null, null, null, "B1", null, false, null, null]);
 });

@@ -45,6 +45,22 @@ const editQuestion = async (id, data) => {
     return edited;
 }
 
+const deleteQuestion = async (id) => {
+    const deleted = await questionsRepository.deleteQuestion(id);
+    if (!deleted) {
+        throw new NotFoundError("Question not found");
+    }
+    return deleted;
+}
+
+const deleteOption = async (questionId, optionId) => {
+    const deleted = await questionsRepository.deleteOption(questionId, optionId);
+    if (!deleted) {
+        throw new NotFoundError("Answer option not found");
+    }
+    return deleted;
+}
+
 const addQuestion = async (data) => {    
 
     if(!data?.question || !data?.section || !data?.type || !data?.language){
@@ -106,6 +122,8 @@ module.exports = {
     getAll,
     getQuestionsPerSection,
     editQuestion,
+    deleteQuestion,
+    deleteOption,
     getBySectionAndResource,
     addQuestion,
     getStudentAnswers

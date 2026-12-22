@@ -10,6 +10,18 @@ const requireInstitutionAccess = async (req, res, next) => {
     }
 
     try {
+        const globalRole = req.user.globalRole;
+        if (globalRole === "super_admin") {
+            const institution = await institutionsRepository.getById(institutionId);
+            if (!institution) {
+                return next(new ForbiddenError("This institution is unavailable"));
+            }
+
+            req.institutionId = institutionId;
+            req.institutionRole = "admin";
+            return next();
+        }
+
         const membership = await institutionsRepository.getMembership(
             req.user.id,
             institutionId

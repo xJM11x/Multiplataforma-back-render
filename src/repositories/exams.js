@@ -12,6 +12,38 @@ const getExamById = async (examId, institutionId) => {
     return result.rows[0];
 }
 
+const updateExam = async (examId, institutionId, data) => {
+    const result = await pool.query(
+        `UPDATE exams
+         SET title = COALESCE($3, title),
+             language = COALESCE($4, language),
+             sections = COALESCE($5::JSONB, sections)
+         WHERE id = $1 AND institution_id = $2
+         RETURNING id, title, language, type, teacher_id, sections, is_active`,
+        [
+            examId,
+            institutionId,
+            data.title ?? null,
+            data.language ?? null,
+            data.sections === undefined ? null : JSON.stringify(data.sections)
+        ]
+    );
+
+    return result.rows[0];
+};
+
+const deactivateExam = async (examId, institutionId) => {
+    const result = await pool.query(
+        `UPDATE exams
+         SET is_active = FALSE
+         WHERE id = $1 AND institution_id = $2 AND is_active = TRUE
+         RETURNING id, title, is_active`,
+        [examId, institutionId]
+    );
+
+    return result.rows[0];
+};
+
 const getExamByGroupExam = async (groupExam) => {
     const result = await pool.query(
         `SELECT
@@ -1389,6 +1421,8 @@ const isNumber = (variable) => typeof variable === "number";
 
 module.exports = {
     getExamById,
+    updateExam,
+    deactivateExam,
     assignToGroup,
     assignToStudent,
     getAll, 

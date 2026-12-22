@@ -2,6 +2,7 @@ const { Router } = require("express")
 const { examsController } = require("../controllers")
 const { checkHasTeacherPrivileges, checkUserToken, checkHasAdminPrivileges } = require("../middlewares")
 const upload = require("../middlewares/multer");
+const checkHasSuperAdminPrivileges = require("../middlewares/checkHasSuperAdminPrivileges");
 
 const router = Router()
 const requireInstitutionAccess = require("../middlewares/requireInstitutionAccess");
@@ -13,7 +14,7 @@ router.use(checkUserToken, requireInstitutionAccess);
  */
 router.post('/create',
     checkUserToken,
-    checkHasTeacherPrivileges,
+    checkHasAdminPrivileges,
     examsController.createExam
 )
 
@@ -92,6 +93,18 @@ router.get('/:id',
   checkUserToken,
   checkHasTeacherPrivileges,
   examsController.getById
+)
+
+router.put('/:id',
+  checkUserToken,
+  checkHasAdminPrivileges,
+  examsController.updateExam
+)
+
+router.delete('/:id',
+  checkUserToken,
+  checkHasSuperAdminPrivileges,
+  examsController.deactivateExam
 )
 
 // Obtener todos los examenes del maestro

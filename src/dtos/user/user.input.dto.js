@@ -16,7 +16,9 @@ const toUpdateUserInputDto = (body = {}) => {
         "email",
         "lastName",
         "enLevel",
-        "frLevel"
+        "frLevel",
+        "careerId",
+        "role"
     ]);
 
     const update = {};
@@ -35,6 +37,12 @@ const toUpdateUserInputDto = (body = {}) => {
     }
     if (Object.prototype.hasOwnProperty.call(fields, "frLevel")) {
         update.fr_level = fields.frLevel;
+    }
+    if (Object.prototype.hasOwnProperty.call(fields, "careerId")) {
+        update.career_id = fields.careerId;
+    }
+    if (Object.prototype.hasOwnProperty.call(fields, "role")) {
+        update.role = fields.role;
     }
 
     return update;

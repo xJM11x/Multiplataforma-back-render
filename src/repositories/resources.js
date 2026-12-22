@@ -164,7 +164,7 @@ const editResource = async (id, type, title, readingText, audioUrl) => {
             title,
             type,
             type === "audio" ? audioUrl : null,
-            type === "text" ? readingText : null,
+            type === "reading" || type === "text" ? readingText : null,
             id
         ]
     );
@@ -189,7 +189,7 @@ const addResource = async (type, title, readingText, audioUrl, section, language
             title,
             type,
             type === "audio" ? audioUrl : null,
-            type === "text" ? readingText : null,
+            type === "reading" || type === "text" ? readingText : null,
             section,
             language            
         ]
@@ -198,10 +198,21 @@ const addResource = async (type, title, readingText, audioUrl, section, language
     return res.rowCount > 0;
 }
 
+const deleteResource = async (resourceId) => {
+    const result = await pool.query(
+        `DELETE FROM resources
+         WHERE id = $1
+         RETURNING id`,
+        [resourceId]
+    );
+    return result.rows[0];
+};
+
 module.exports = {
     updateAudio,
     getResourcesBySection,
     getResourceById,
     editResource,
-    addResource
+    addResource,
+    deleteResource
 }

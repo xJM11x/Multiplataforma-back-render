@@ -30,6 +30,13 @@ app.use((err, req, res, next) => {
         });
     }
 
+    if (err.code === "23503") {
+        return res.status(409).json({
+            success: false,
+            message: "This record is referenced by other data and cannot be deleted"
+        });
+    }
+
     if (err instanceof CustomError) {
         return res.status(err.statusCode).json({
             success: false,

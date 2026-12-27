@@ -13,7 +13,14 @@ const {
     FRONTEND_ORIGIN,
     COOKIE_SAME_SITE,
     COOKIE_SECURE,
-    NODE_ENV
+    NODE_ENV,
+    FRONTEND_URL,
+    SMTP_HOST,
+    SMTP_PORT,
+    SMTP_USER,
+    SMTP_PASSWORD,
+    SMTP_FROM,
+    SMTP_SECURE
 } = process.env;
 
 if (!JWT_SECRET) {
@@ -63,6 +70,17 @@ if (cookieSameSite === 'none' && !cookieSecure) {
     throw new Error('COOKIE_SECURE must be true when COOKIE_SAME_SITE is none');
 }
 
+const smtpPort = Number(SMTP_PORT || 587);
+if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
+    throw new Error('SMTP_PORT must be a valid TCP port');
+}
+if (SMTP_SECURE !== undefined && !['true', 'false'].includes(SMTP_SECURE.toLowerCase())) {
+    throw new Error('SMTP_SECURE must be true or false');
+}
+if (Boolean(SMTP_USER) !== Boolean(SMTP_PASSWORD)) {
+    throw new Error('SMTP_USER and SMTP_PASSWORD must be configured together');
+}
+
 module.exports = {
     PORT,
     DB_USER,
@@ -72,6 +90,15 @@ module.exports = {
     DB_NAME,
     JWT_SECRET,
     JWT_REFRESH_SECRET,
+    FRONTEND_URL: (FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, ''),
+    smtp: {
+        host: SMTP_HOST,
+        port: smtpPort,
+        user: SMTP_USER,
+        password: SMTP_PASSWORD,
+        from: SMTP_FROM,
+        secure: SMTP_SECURE === undefined ? smtpPort === 465 : SMTP_SECURE.toLowerCase() === 'true'
+    },
     allowedOrigins,
     authCookieOptions: {
         httpOnly: true,

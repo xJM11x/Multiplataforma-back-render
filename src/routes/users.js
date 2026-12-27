@@ -1,41 +1,68 @@
 const { Router } = require('express');
 const { body } = require('express-validator');
-const { usersController } = require('../controllers');
-const { checkValidations, checkUserToken, checkHasAdminPrivileges, checkHasTeacherPrivileges } = require('../middlewares')
-
-
-const router = Router();
+const { usersController, invitationsController } = require('../controllers');
+const {
+    checkValidations,
+    checkUserToken,
+    checkHasAdminPrivileges,
+    checkHasTeacherPrivileges
+} = require('../middlewares');
+const checkHasSuperAdminPrivileges = require("../middlewares/checkHasSuperAdminPrivileges");
 const requireInstitutionAccess = require("../middlewares/requireInstitutionAccess");
 
+const router = Router();
 
-router.post('/create',
-    body('name').trim().isLength({ min: 2 }).withMessage('Name must be at least 3 characters long'),
-    body('lastName').trim().isLength({ min: 2 }).withMessage('Last name must be at least 3 characters long'),
-    body('email').trim().isEmail().withMessage('Email is not a valid email'),
-    body('password').trim().isLength({ min: 6 }).withMessage('Password must be at least 6 characters long'),
+router.get('/invitations/:token', invitationsController.getInvitation);
+
+router.post('/invitations/:token/accept',
+    body('password').isLength({ min: 8 }),
+    body('passwordConfirmation').isLength({ min: 8 }),
     checkValidations,
-    usersController.create
-)
+    invitationsController.acceptInvitation
+);
+
+router.post('/invitations',
+    checkUserToken,
+    requireInstitutionAccess,
+    checkHasTeacherPrivileges,
+    body('name').trim().isLength({ min: 2 }),
+    body('lastName').trim().isLength({ min: 2 }),
+    body('email').trim().isEmail(),
+    body('plate').optional({ nullable: true }).trim(),
+    body('role').isIn(['student', 'teacher', 'admin']),
+    body('careerId').optional({ nullable: true }).isInt({ min: 1 }),
+    body('plate').custom((value, { req }) => {
+        if (req.body.role === 'student' && !value?.trim()) {
+            throw new Error('Student ID is required for students');
+        }
+        return true;
+    }),
+    body('careerId').custom((value, { req }) => {
+        if (req.body.role === 'student' && !value) {
+            throw new Error('Career is required for students');
+        }
+        return true;
+    }),
+    checkValidations,
+    invitationsController.createInstitutionInvitation
+);
+
+router.post('/global-invitations',
+    checkUserToken,
+    checkHasSuperAdminPrivileges,
+    body('name').trim().isLength({ min: 2 }),
+    body('lastName').trim().isLength({ min: 2 }),
+    body('email').trim().isEmail(),
+    checkValidations,
+    invitationsController.createGlobalAdminInvitation
+);
 
 router.use(checkUserToken, requireInstitutionAccess);
 
 router.post('/students',
-    checkUserToken,
     checkHasTeacherPrivileges,
     usersController.getAllStudents
-)
-
-router.post('/members',
-    checkHasAdminPrivileges,
-    body('name').trim().isLength({ min: 2 }),
-    body('lastName').trim().isLength({ min: 2 }),
-    body('email').trim().isEmail(),
-    body('password').isLength({ min: 8 }),
-    body('role').isIn(['student', 'teacher', 'admin']),
-    body('careerId').optional({ nullable: true }).isInt({ min: 1 }),
-    checkValidations,
-    usersController.createInstitutionMember
-)
+);
 
 router.post('/memberships',
     checkHasAdminPrivileges,
@@ -44,45 +71,37 @@ router.post('/memberships',
     body('careerId').optional({ nullable: true }).isInt({ min: 1 }),
     checkValidations,
     usersController.addInstitutionMembership
-)
+);
 
 router.post('/teachers',
-    checkUserToken,
     checkHasAdminPrivileges,
     usersController.getAllTeachers
-)
+);
 
-router.post('/admins', 
-    checkUserToken,
+router.post('/admins',
     checkHasAdminPrivileges,
     usersController.getAllAdmins
-)
+);
 
-
-// Obtener usuario por id
-router.get('/:id',  
-    checkUserToken,
-    checkHasTeacherPrivileges,  
+router.get('/:id',
+    checkHasTeacherPrivileges,
     usersController.getById
-)
+);
 
 router.get('/role/:role',
-    checkUserToken,
     checkHasTeacherPrivileges,
     usersController.getAllByRole
-)
+);
 
 router.get('/plate/:plate',
-    checkUserToken,
     checkHasTeacherPrivileges,
     usersController.getByPlate
-)
+);
 
 router.delete('/:id',
-    checkUserToken,
     checkHasAdminPrivileges,
     usersController.disableUser
-)
+);
 
 router.patch('/:id',
     checkHasAdminPrivileges,
@@ -95,6 +114,6 @@ router.patch('/:id',
     body('role').optional().isIn(['student', 'teacher', 'admin']),
     checkValidations,
     usersController.updateUser
-)
+);
 
 module.exports = router;

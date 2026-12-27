@@ -35,10 +35,17 @@ class ForbiddenError extends CustomError {
     }
 }
 
+class ServiceUnavailableError extends CustomError {
+    constructor(message = "Service temporarily unavailable") {
+        super(message, 503);
+    }
+}
+
 module.exports = {
     CustomError,
     NotFoundError,
     BadRequestError,
     UnauthorizedError,
-    ForbiddenError
+    ForbiddenError,
+    ServiceUnavailableError
 };

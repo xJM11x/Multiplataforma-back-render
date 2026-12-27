@@ -7,6 +7,7 @@ const resourcesService = require("./resources");
 const examsDataService = require("./examsData");
 const levelsService = require("./levels");
 const questionsService = require("./questions");
+const invitationsService = require("./invitations");
 
 module.exports = {
     usersService,
@@ -17,5 +18,6 @@ module.exports = {
     resourcesService,
     examsDataService,
     levelsService,
-    questionsService
+    questionsService,
+    invitationsService
 }

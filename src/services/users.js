@@ -1,41 +1,7 @@
-const bcrypt = require('bcrypt');
 const { BadRequestError } = require('../utils/errors');
 const { usersRepository } = require('../repositories');
 const { careerRepository } = require('../repositories');
 const { NotFoundError } = require('../utils/errors');
-const jwt = require('jsonwebtoken');
-const { JWT_SECRET } = require('../config');
-
-const create = async user => {
-    // Cifrar la contraseña
-    const hashedPassword = await bcrypt.hash(user.password, 10);
-    const newUser = await usersRepository.create({ ...user, password: hashedPassword });
-    const payload = { sub: newUser.id };
-
-    // Creacion del access token con los datos del usuario
-    const accessToken = jwt.sign(payload, JWT_SECRET, {expiresIn: "1d"})
-    const credentials = {
-        user: newUser,
-        accessToken
-    };
-
-    return credentials;    
-}
-
-const createInstitutionMember = async (user, institutionId) => {
-    if (user.careerId) {
-        const career = await careerRepository.getById(user.careerId, institutionId);
-        if (!career) {
-            throw new NotFoundError("Career not found in this institution");
-        }
-    }
-
-    const hashedPassword = await bcrypt.hash(user.password, 10);
-    return usersRepository.createInstitutionMember({
-        ...user,
-        password: hashedPassword
-    }, institutionId);
-}
 
 const addInstitutionMembership = async (userId, membership, institutionId) => {
     const user = await usersRepository.getById(userId);
@@ -99,8 +65,6 @@ const getAllByRole = async (role, institutionId) => {
 }
 
 module.exports = {
-  create,  
-  createInstitutionMember,
   addInstitutionMembership,
   getById,
   getByPlate,

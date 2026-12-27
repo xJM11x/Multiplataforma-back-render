@@ -1,26 +1,6 @@
 const { usersService } = require('../services')
-const { toCreateUserInputDto, toUpdateUserInputDto } = require("../dtos/user/user.input.dto");
+const { toUpdateUserInputDto } = require("../dtos/user/user.input.dto");
 const { toUserResponseDto, toUserListResponseDto } = require("../dtos/user/user.mapper");
-const { authCookieOptions } = require("../config");
-
-const createInstitutionMember = async (req, res, next) => {
-    const { plate, name, email, password, lastName, role, careerId } = req.body;
-
-    try {
-        const user = await usersService.createInstitutionMember({
-            plate,
-            name,
-            email,
-            password,
-            lastName,
-            role,
-            careerId: careerId || null
-        }, req.institutionId);
-        res.status(201).json(toUserResponseDto(user));
-    } catch (error) {
-        next(error);
-    }
-};
 
 const addInstitutionMembership = async (req, res, next) => {
     const { userId, role, careerId } = req.body;
@@ -35,32 +15,6 @@ const addInstitutionMembership = async (req, res, next) => {
         next(error);
     }
 };
-
-const create = async (req,res,next) => {
-    
-    const { passwordConfirmation } = req.body;
-    const { plate, name, email, password, lastName } = toCreateUserInputDto(req.body);
-
-    if (password !== passwordConfirmation){
-        return res.status(400).json({ status:400, message: "Passwords do not match"})
-    }
-    if (!plate || !name || !email || !password || !lastName){
-        return res.status(400).json({ status:400, message: "All fields are required"})
-    }
-    
-    try {    
-        const credentials = await usersService.create({ plate, name, email, password, lastName, role: "student" });
-        
-        const formattedCredentials = toUserResponseDto(credentials.user);
-
-        return res.cookie('accessToken', credentials.accessToken, authCookieOptions)
-            .status(201)
-            .json(formattedCredentials);
-    }
-    catch (error){
-        next(error)        
-    }
-}
 
 /**
  * Endpoint para obtener usuarios paginados
@@ -222,9 +176,7 @@ const getAllByRole = async (req, res, next) => {
 
 
 module.exports = {
-    createInstitutionMember,
     addInstitutionMembership,
-    create,
     getAllStudents,
     getAllTeachers,
     getAllAdmins,

@@ -46,9 +46,9 @@ Primary key: (user_id, institution_id).
 `user_institutions.role` is the authoritative role for each institution. A
 user may therefore be a student in one institution and an administrator in
 another. Global platform capabilities are stored separately in
-`user_global_roles`; `super_admin` grants management of the shared
-question/resource bank, but does not grant administrator access to an
-institution.
+`user_global_roles`; `super_admin` grants platform-wide administration,
+including management of institutions and the shared question/resource bank.
+It can also access active institutions without a separate membership.
 
 ### careers
 Stores academic careers.
@@ -87,6 +87,24 @@ Career and language proficiency are stored on `user_institutions`, since they
 may differ between institutions.
 The role-normalization migration also removes legacy copies of the user's
 career and proficiency from `users`.
+
+### user_invitations
+Stores pending, one-time account activation invitations. Accounts and
+institution memberships are created only after the invitee sets a password.
+
+Fields:
+- token_hash: SHA-256 hash of the invitation token; the raw token is emailed and
+  is not stored.
+- email, name, last_name, plate: invited account identity.
+- institution_id, role, career_id: institution membership to create on
+  activation; student invitations require a student ID and career.
+- global_role: currently `super_admin` for platform administrator invitations.
+- created_by: inviting account.
+- expires_at: token expiration timestamp (24 hours after issue).
+- accepted_at: set when the token is successfully redeemed; null while pending.
+
+The invitation check constraint requires either an institution role or a
+global role, never both. Pending invitations have unique email addresses.
 
 ### groups
 Stores academic groups.
@@ -303,9 +321,15 @@ The language column is required.
 - Careers, groups, examinations and assignments belong to exactly one
   institution. Cross-institution exam and assignment targets are rejected by
   the database constraints.
-- Public registration creates a student membership in the migrated
-  `initial-institution`. Further memberships and institution administrators
-  must be provisioned by an authorized operator.
+- New accounts are provisioned through email invitations. Institution
+  administrators and teachers may invite students, teachers, and institution
+  administrators in their active institution. Only `super_admin` may invite
+  another `super_admin`.
+- Invitation tokens are single-use, expire after 24 hours, and are stored only
+  as SHA-256 hashes. The account and its role/membership are inserted
+  transactionally when the invitee sets a password.
+- Invited academic details are read-only during activation. Errors must be
+  corrected by the institution operator who issued the invitation.
 - Only a platform `super_admin` may create/edit shared questions, correct
   options and question resources. This global role does not grant
   institution-scoped privileges.
@@ -354,6 +378,11 @@ this migration. Apply it during a coordinated deployment window: do not run it
 while an older backend instance that still selects those columns is serving
 requests. Back up the database and test both migrations on a copy first.
 
+After `002` and `003`, apply
+`src/db/migrations/004_user_invitations.sql` to create the account invitation
+table and its pending-email uniqueness constraint. Migrations are not applied
+automatically by the server.
+
 Grant the global question-bank role only to a specifically approved account:
 
 ```sql
@@ -387,6 +416,12 @@ For a frontend hosted on a different site over HTTPS, configure
 `COOKIE_SAME_SITE=none` and `COOKIE_SECURE=true`; the browser requires secure
 cookies for cross-site authentication. For local HTTP development, keep
 `COOKIE_SAME_SITE=lax` and `COOKIE_SECURE=false`.
+
+To send invitations, configure `FRONTEND_URL` and SMTP settings
+(`SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, and optionally `SMTP_USER`,
+`SMTP_PASSWORD`, and `SMTP_SECURE`) in the backend environment. Invitation
+requests return an error if mail delivery is not configured or fails; the
+unusable token is removed. Use the actual public frontend URL in production.
 
 Before starting the application against a database, take a backup, verify the
 existing schema, and apply the institution migration once. The migration is

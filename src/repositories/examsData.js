@@ -241,18 +241,15 @@ const getAssignedExams = async (
             $2 = 'admin'
             OR (
                 $2 = 'teacher'
+                AND ge.assignment_type = 'group'
                 AND (
-                    e.teacher_id = $1
-
-                    OR (
-                        ge.assignment_type = 'group'
-                        AND EXISTS (
-                            SELECT 1
-                            FROM group_users gu
-                            WHERE gu.group_id = ge.group_id
-                              AND gu.user_id = $1
-                              AND gu.role = 'teacher'
-                        )
+                    EXISTS (
+                        SELECT 1
+                        FROM group_users gu
+                        WHERE gu.group_id = ge.group_id
+                          AND gu.user_id = $1
+                          AND gu.role = 'teacher'
+                          AND gu.institution_id = $3
                     )
                 )
             )

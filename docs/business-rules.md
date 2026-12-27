@@ -8,11 +8,13 @@ This document records the known functional rules. If a rule is not explicitly es
 
 ## 2. User roles
 
-The system has three roles:
+Institution and global platform roles are separate:
 
 - `student`: takes assigned examinations and views permitted results.
 - `teacher`: creates/manages examinations and groups as authorized, and reviews open-response answers.
-- `admin`: manages platform-wide information and administrative operations.
+- `admin`: manages users and administrative operations within one institution.
+- `super_admin`: manages institutions, shared platform resources, and other
+  global administrators.
 
 Authorization must be enforced by the backend. Hiding a frontend button or route is not authorization.
 
@@ -27,9 +29,14 @@ A user's role and identity must come from the authenticated session/token, not f
   The backend resolves the caller's membership and role from the database for
   every request; client-supplied roles are not authoritative.
 - `user_institutions.role` is the authoritative institutional role.
-- `user_global_roles.role = 'super_admin'` is a platform-level capability for
-  managing the shared question bank and correct options/resources. It does not
-  grant institution membership or institution administrator rights.
+- Teachers and administrators may invite students, teachers, and
+  administrators to their active institution. A teacher-created account does
+  not gain a global role.
+- Only a `super_admin` may invite another `super_admin`.
+- Invited users receive a one-time email link that expires after 24 hours.
+  Until the invitee sets a password, no account or membership is created.
+  Academic details are read-only during activation; corrections must be
+  requested from the issuing institution.
 - The database migration assigns existing data to `initial-institution`.
   Additional memberships must be explicitly provisioned by an authorized
   operator.

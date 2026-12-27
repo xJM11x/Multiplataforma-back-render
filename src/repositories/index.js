@@ -7,6 +7,7 @@ const resourcesRepository = require('./resources');
 const levelsRepository = require('./levels');
 const examsDataRepository = require('./examsData');
 const institutionsRepository = require('./institutions');
+const invitationsRepository = require('./invitations');
 
 module.exports = {
     usersRepository,
@@ -17,5 +18,6 @@ module.exports = {
     resourcesRepository,
     levelsRepository,
     examsDataRepository,
-    institutionsRepository
+    institutionsRepository,
+    invitationsRepository
 }

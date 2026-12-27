@@ -59,70 +59,6 @@ const getCredentialsByEmail = async (email) => {
     return result.rows[0];
 }
 
-const create = async ({plate, name, email, password, lastName, role}) => {
-    const result = await pool.query(
-        `WITH created AS (
-            INSERT INTO users (plate, name, email, password, last_name)
-            VALUES ($1, $2, $3, $4, $5)
-            RETURNING id, plate, name, last_name, email, created_at
-         ),
-         member AS (
-            INSERT INTO user_institutions (user_id, institution_id, role)
-            SELECT created.id, i.id, $6
-            FROM created
-            JOIN institutions i ON i.slug = 'initial-institution'
-            ON CONFLICT (user_id, institution_id) DO NOTHING
-            RETURNING user_id, role, career_id, is_active, en_level, fr_level
-         )
-         SELECT created.*, member.role, member.career_id, member.is_active,
-                member.en_level, member.fr_level,
-                (
-                    SELECT ugr.role
-                    FROM user_global_roles ugr
-                    WHERE ugr.user_id = created.id
-                    ORDER BY ugr.role
-                    LIMIT 1
-                ) AS "globalRole"
-         FROM created JOIN member ON member.user_id = created.id`,
-        [plate, name, email, password, lastName, role]
-    );
-
-    return result.rows[0];
-}
-
-const createInstitutionMember = async (
-    { plate, name, email, password, lastName, role, careerId },
-    institutionId
-) => {
-    const client = await pool.connect();
-
-    try {
-        await client.query("BEGIN");
-        const userResult = await client.query(
-            `INSERT INTO users (plate, name, email, password, last_name)
-             VALUES ($1, $2, $3, $4, $5)
-             RETURNING id, plate, name, email, last_name, created_at`,
-            [plate || null, name, email, password, lastName]
-        );
-        const user = userResult.rows[0];
-        const membershipResult = await client.query(
-            `INSERT INTO user_institutions
-                (user_id, institution_id, role, career_id)
-             VALUES ($1, $2, $3, $4)
-             RETURNING role, career_id, is_active, en_level, fr_level`,
-            [user.id, institutionId, role, careerId || null]
-        );
-
-        await client.query("COMMIT");
-        return { ...user, ...membershipResult.rows[0] };
-    } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-    } finally {
-        client.release();
-    }
-};
-
 const addInstitutionMembership = async (
     userId,
     institutionId,
@@ -693,8 +629,6 @@ const isBoolean = (variable) => typeof variable === "boolean";
 
 
 module.exports = {
-  create,  
-  createInstitutionMember,
   addInstitutionMembership,
   getById,
   getCredentialsByEmail,

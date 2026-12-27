@@ -1,15 +1,5 @@
 const { pickDefined } = require("../shared/pick.dto");
 
-const toCreateUserInputDto = (body = {}) => ({
-    ...pickDefined(body, [
-        "plate",
-        "name",
-        "email",
-        "password",
-        "lastName"
-    ])
-});
-
 const toUpdateUserInputDto = (body = {}) => {
     const fields = pickDefined(body, [
         "name",
@@ -49,6 +39,5 @@ const toUpdateUserInputDto = (body = {}) => {
 };
 
 module.exports = {
-    toCreateUserInputDto,
     toUpdateUserInputDto
 };

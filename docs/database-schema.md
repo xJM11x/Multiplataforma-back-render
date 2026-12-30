@@ -406,6 +406,23 @@ and set the PostgreSQL credentials, JWT secrets, and `PORT`. Do not commit
 `.env` or send database passwords in chat. Start the API with `npm run dev`;
 `npm start` runs it without the development watcher.
 
+To run the backend in Docker, build from the backend directory and provide its
+runtime settings with an environment file:
+
+```sh
+docker build -t multiplataforma-backend .
+docker run --rm --env-file .env -p 5000:5000 \
+  -v backend-audios:/app/src/audios \
+  -v backend-audio-answers:/app/src/audiosAnswers \
+  multiplataforma-backend
+```
+
+The named volumes preserve uploaded audio files across container replacements.
+Set `DB_HOST` in `.env` to a hostname reachable from the container: use the
+database service name when containers share a Docker network, or
+`host.docker.internal` when the database runs on the Docker host. Do not use
+`localhost` for a database outside this container.
+
 Set `FRONTEND_ORIGINS` to the comma-separated browser origins that may call the
 API (for example, `http://localhost:5173`). In the frontend, set
 `VITE_API_URL` to the API base URL including `/api` (for example,

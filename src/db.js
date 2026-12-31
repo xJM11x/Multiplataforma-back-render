@@ -1,16 +1,15 @@
 const pg = require('pg');
-const { DB_USER, DB_HOST, DB_PASSWORD, DB_NAME, DB_PORT } = require('./config');
+const { DB_URL } = require('./config');
 
 const pool = new pg.Pool({
-    user: DB_USER,
-    host: DB_HOST,
-    password: DB_PASSWORD,
-    database: DB_NAME,
-    port: DB_PORT
+    connectionString: DB_URL,
+    ssl: {
+        rejectUnauthorized: false
+    }
 });
 
-pool.on('error', () => {
-    console.error("Unexpected Error starting de Database");
+pool.on('error', (err) => {
+    console.error("Unexpected Database Error:", err);
 });
 
-module.exports = pool
+module.exports = pool;

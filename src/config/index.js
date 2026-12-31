@@ -2,11 +2,7 @@ require('dotenv').config()
 
 const {
     PORT,
-    DB_USER,
-    DB_PASSWORD,
-    DB_HOST,
-    DB_PORT,
-    DB_NAME,
+    DB_URL,
     JWT_SECRET,
     JWT_REFRESH_SECRET,
     FRONTEND_ORIGINS,
@@ -26,20 +22,8 @@ const {
 if (!JWT_SECRET) {
     throw new Error('JWT_SECRET is not defined in the environment variables');
 }
-if (!DB_NAME) {
-    throw new Error('DB_NAME is not defined in the environment variables');
-}
-if (!DB_PORT) {
-    throw new Error('DB_PORT is not defined in the environment variables');
-}
-if (!DB_HOST) {
-    throw new Error('DB_HOST is not defined in the environment variables');
-}
-if (!DB_PASSWORD) {
-    throw new Error('DB_PASSWORD is not defined in the environment variables');
-}
-if (!DB_USER) {
-    throw new Error('DB_USER is not defined in the environment variables');
+if (!DB_URL) {
+    throw new Error('DB_URL is not defined in the environment variables');
 }
 if (!PORT) {
     throw new Error('PORT is not defined in the environment variables');
@@ -83,11 +67,7 @@ if (Boolean(SMTP_USER) !== Boolean(SMTP_PASSWORD)) {
 
 module.exports = {
     PORT,
-    DB_USER,
-    DB_PASSWORD,
-    DB_HOST,
-    DB_PORT,
-    DB_NAME,
+    DB_URL,
     JWT_SECRET,
     JWT_REFRESH_SECRET,
     FRONTEND_URL: (FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, ''),

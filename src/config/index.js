@@ -32,14 +32,19 @@ if (!JWT_REFRESH_SECRET){
     throw new Error('JWT_REFRESH_SECRET is not defined in the enviroment variables');
 }
 
-const allowedOrigins = (FRONTEND_ORIGINS || FRONTEND_ORIGIN || 'http://localhost:5173')
+const allowedOrigins = (FRONTEND_ORIGINS || FRONTEND_ORIGIN || 'http://localhost:5173,https://multiplataforma-front-vercel.vercel.app')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
-const cookieSameSite = (COOKIE_SAME_SITE || 'lax').toLowerCase();
+const cookieSameSite = (COOKIE_SAME_SITE || (NODE_ENV === 'production' ? 'none' : 'lax')).toLowerCase();
 const cookieSecure = COOKIE_SECURE === undefined
     ? NODE_ENV === 'production'
     : COOKIE_SECURE.toLowerCase() === 'true';
+const cookieBaseOptions = {
+    httpOnly: true,
+    secure: cookieSecure,
+    sameSite: cookieSameSite
+};
 
 if (COOKIE_SECURE !== undefined && !['true', 'false'].includes(COOKIE_SECURE.toLowerCase())) {
     throw new Error('COOKIE_SECURE must be true or false');
@@ -81,9 +86,13 @@ module.exports = {
     },
     allowedOrigins,
     authCookieOptions: {
-        httpOnly: true,
-        secure: cookieSecure,
-        sameSite: cookieSameSite,
-        path: '/'
+        ...cookieBaseOptions,
+        path: '/',
+        maxAge: 15 * 60 * 1000
+    },
+    refreshCookieOptions: {
+        ...cookieBaseOptions,
+        path: '/api/auth',
+        maxAge: 7 * 24 * 60 * 60 * 1000
     }
 }

@@ -106,6 +106,18 @@ Fields:
 The invitation check constraint requires either an institution role or a
 global role, never both. Pending invitations have unique email addresses.
 
+### refresh_tokens
+Stores SHA-256 hashes of active and revoked refresh tokens. Tokens rotate on
+every refresh; logout revokes the current token. Expired and old revoked
+records are periodically removed during login and refresh.
+
+Fields:
+- token_hash: Primary key; hash of the refresh JWT, never the raw token.
+- user_id: Foreign key to users, deleted with the account.
+- expires_at: Refresh token expiration.
+- revoked_at: Revocation timestamp, null while active.
+- created_at: Creation timestamp.
+
 ### groups
 Stores academic groups.
 
@@ -380,8 +392,10 @@ requests. Back up the database and test both migrations on a copy first.
 
 After `002` and `003`, apply
 `src/db/migrations/004_user_invitations.sql` to create the account invitation
-table and its pending-email uniqueness constraint. Migrations are not applied
-automatically by the server.
+table and its pending-email uniqueness constraint. Apply
+`src/db/migrations/005_refresh_tokens.sql` to enable persisted refresh-token
+rotation and revocation. Migrations are not applied automatically by the
+server.
 
 Grant the global question-bank role only to a specifically approved account:
 
@@ -423,15 +437,18 @@ database service name when containers share a Docker network, or
 `host.docker.internal` when the database runs on the Docker host. Do not use
 `localhost` for a database outside this container.
 
-Set `FRONTEND_ORIGINS` to the comma-separated browser origins that may call the
-API (for example, `http://localhost:5173`). In the frontend, set
+Set `FRONTEND_ORIGINS` in the Render service to the comma-separated browser
+origins that may call the API (for example,
+`https://multiplataforma-front-vercel.vercel.app`). The default allowlist
+includes this production origin and `http://localhost:5173`. In the frontend, set
 `VITE_API_URL` to the API base URL including `/api` (for example,
 `http://localhost:5000/api`). The frontend uses this base URL for API requests
 and audio URLs.
 
-For a frontend hosted on a different site over HTTPS, configure
+For a frontend hosted on a different site over HTTPS, production defaults to
 `COOKIE_SAME_SITE=none` and `COOKIE_SECURE=true`; the browser requires secure
-cookies for cross-site authentication. For local HTTP development, keep
+cookies for cross-site authentication. If either variable is set explicitly in
+the Render service, use those values. For local HTTP development, keep
 `COOKIE_SAME_SITE=lax` and `COOKIE_SECURE=false`.
 
 To send invitations, configure `FRONTEND_URL` and SMTP settings
